@@ -1,0 +1,33 @@
+{
+  "id": "./index.html",
+  "name": "FoodWise - دستیار هوشمند آشپزی و تغذیه",
+  "short_name": "FoodWise",
+  "description": "دستیار هوشمند آشپزی و تغذیه",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F7F2",
+  "theme_color": "#183D35",
+  "categories": [
+    "food",
+    "lifestyle",
+    "health"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

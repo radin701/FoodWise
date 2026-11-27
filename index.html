@@ -1,0 +1,4273 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>فودوایز | FoodWise — دستیار هوشمند آشپزی و تغذیه</title>
+  <script>
+    // جلوگیری از چشمک‌زدن تم و جهت هنگام بارگذاری اولیه
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('foodwise_theme_v1');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = savedTheme || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+
+        var savedLang = localStorage.getItem('foodwise_lang_v1') || 'fa';
+        var isRtl = (savedLang === 'fa' || savedLang === 'ar');
+        document.documentElement.setAttribute('lang', savedLang);
+        document.documentElement.setAttribute('dir', isRtl ? 'rtl' : 'ltr');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      --primary: #183D35;
+      --primary-hover: #122e28;
+      --secondary: #2E6654;
+      --accent: #D6A85F;
+      --accent-soft: rgba(214, 168, 95, 0.16);
+      --warning: #E5A23B;
+      --success: #4F9D69;
+      --danger: #D94E4E;
+      --info: #3B82F6;
+
+      --bg: #F6F7F2;
+      --surface: #FFFFFF;
+      --surface-alt: #EDF0E6;
+      --border: #DCE2D5;
+      --text: #162420;
+      --text-muted: #526660;
+      --shadow-sm: 0 2px 8px rgba(24, 61, 53, 0.06);
+      --shadow-md: 0 8px 24px rgba(24, 61, 53, 0.09);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --focus-ring: 0 0 0 3px rgba(214, 168, 95, 0.55);
+      --sidebar-w: 256px;
+      --bottom-nav-h: 68px;
+      --header-h: 62px;
+    }
+
+    [data-theme="dark"] {
+      --primary: #2E6654;
+      --primary-hover: #387a65;
+      --secondary: #438A73;
+      --accent: #E2B870;
+      --accent-soft: rgba(226, 184, 112, 0.16);
+      --warning: #F0B04B;
+      --success: #5EB57B;
+      --danger: #EE6B6B;
+
+      --bg: #151D1A;
+      --surface: #1D2824;
+      --surface-alt: #25332E;
+      --border: #2F403A;
+      --text: #F1F5F3;
+      --text-muted: #A4B5AF;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      background-color: var(--bg);
+      color: var(--text);
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      width: 100%;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    button, input, select, textarea {
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 0.95rem;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      min-height: 44px;
+      min-width: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: var(--radius-sm);
+      transition: background-color 0.18s ease, transform 0.12s ease, border-color 0.18s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    :focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    svg.icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* چیدمان اصلی برنامه */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* سایدبار دسکتاپ */
+    .sidebar {
+      display: none;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-inline-end: 1px solid var(--border);
+      padding: 20px 14px;
+      flex-direction: column;
+      justify-content: space-between;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      inset-inline-start: 0;
+      z-index: 40;
+      overflow-y: auto;
+    }
+
+    @media (min-width: 960px) {
+      .sidebar {
+        display: flex;
+      }
+      .main-area {
+        margin-inline-start: var(--sidebar-w);
+        width: calc(100% - var(--sidebar-w));
+      }
+      .bottom-nav {
+        display: none !important;
+      }
+      .mobile-only-menu-btn {
+        display: none !important;
+      }
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 10px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: var(--primary);
+    }
+
+    [data-theme="dark"] .brand-title {
+      color: var(--accent);
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      list-style: none;
+    }
+
+    .nav-btn {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-weight: 500;
+      text-align: start;
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--primary);
+      color: #FFFFFF;
+      font-weight: bold;
+    }
+
+    /* هدر بالا */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding-bottom: calc(var(--bottom-nav-h) + 20px);
+    }
+
+    @media (min-width: 960px) {
+      .main-area {
+        padding-bottom: 28px;
+      }
+    }
+
+    .topbar {
+      height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .page-heading {
+      font-size: 1.05rem;
+      font-weight: bold;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 12px;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .lang-select {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 8px;
+      height: 44px;
+      font-size: 0.85rem;
+      max-width: 110px;
+    }
+
+    /* کانتینر اصلی محتوا */
+    .content-wrap {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px 14px;
+    }
+
+    @media (min-width: 768px) {
+      .content-wrap {
+        padding: 24px 24px;
+      }
+    }
+
+    /* نوار ناوبری پایین موبایل */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      inset-inline: 0;
+      height: var(--bottom-nav-h);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 4px 4px;
+      z-index: 45;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .bottom-nav-btn {
+      flex: 1;
+      flex-direction: column;
+      gap: 3px;
+      padding: 4px 2px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      border-radius: 10px;
+      min-width: 0;
+    }
+
+    .bottom-nav-btn span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .bottom-nav-btn.active {
+      color: var(--primary);
+      background: var(--accent-soft);
+      font-weight: bold;
+    }
+
+    [data-theme="dark"] .bottom-nav-btn.active {
+      color: var(--accent);
+    }
+
+    /* منوی کشویی موبایل برای صفحات بیشتر */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      z-index: 60;
+      display: none;
+    }
+
+    .drawer-backdrop.open {
+      display: block;
+    }
+
+    .mobile-drawer {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      inset-inline-start: 0;
+      width: min(290px, 84vw);
+      background: var(--surface);
+      z-index: 65;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform: translateX(105%);
+      transition: transform 0.22s ease;
+      overflow-y: auto;
+    }
+
+    [dir="ltr"] .mobile-drawer {
+      transform: translateX(-105%);
+    }
+
+    .mobile-drawer.open {
+      transform: translateX(0);
+    }
+
+    /* کارت‌ها و گریدها */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 680px) {
+      .grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 600px) {
+      .grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .grid-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (min-width: 900px) {
+      .grid-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    /* دکمه‌های استاندارد */
+    .btn {
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: bold;
+      font-size: 0.9rem;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--secondary);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #162420;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #FFFFFF;
+    }
+
+    .btn-sm {
+      min-height: 38px;
+      padding: 6px 12px;
+      font-size: 0.83rem;
+    }
+
+    /* فرم‌ها و ورودی‌ها */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      font-size: 0.88rem;
+      font-weight: bold;
+      color: var(--text);
+    }
+
+    .form-control {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      transition: border-color 0.18s ease;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--secondary);
+      box-shadow: var(--focus-ring);
+    }
+
+    .form-control.invalid {
+      border-color: var(--danger);
+    }
+
+    .error-text {
+      color: var(--danger);
+      font-size: 0.8rem;
+      min-height: 18px;
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrap .form-control {
+      padding-inline-end: 46px;
+    }
+
+    .password-toggle {
+      position: absolute;
+      inset-inline-end: 2px;
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      min-height: 40px;
+      color: var(--text-muted);
+    }
+
+    /* نشانگرها و وضعیت‌ها */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: bold;
+    }
+
+    .badge-green { background: rgba(79, 157, 105, 0.18); color: var(--success); }
+    .badge-yellow { background: rgba(229, 162, 59, 0.2); color: #b7791f; }
+    [data-theme="dark"] .badge-yellow { color: #f6c468; }
+    .badge-orange { background: rgba(235, 118, 45, 0.2); color: #c05621; }
+    [data-theme="dark"] .badge-orange { color: #f6995c; }
+    .badge-red { background: rgba(217, 78, 78, 0.18); color: var(--danger); }
+    .badge-neutral { background: var(--surface-alt); color: var(--text-muted); }
+
+    /* بنر و اعلان زنده */
+    .toast-container {
+      position: fixed;
+      top: 72px;
+      inset-inline-end: 14px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(360px, calc(100vw - 28px));
+    }
+
+    .toast {
+      background: var(--surface);
+      border-inline-start: 5px solid var(--primary);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-inline-end: 1px solid var(--border);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .toast.success { border-inline-start-color: var(--success); }
+    .toast.warning { border-inline-start-color: var(--warning); }
+    .toast.error { border-inline-start-color: var(--danger); }
+
+    /* مدال عمومی و تاییدیه */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 20, 17, 0.62);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    /* کارت دستور غذا */
+    .recipe-card {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 0;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .recipe-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .recipe-art {
+      width: 100%;
+      height: 155px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .recipe-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 8px;
+    }
+
+    .recipe-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .recipe-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    /* نوار پیشرفت و نمودار */
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--success);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      height: 150px;
+      padding-top: 16px;
+    }
+
+    .chart-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .chart-bar {
+      width: 100%;
+      max-width: 36px;
+      background: var(--secondary);
+      border-radius: 8px 8px 2px 2px;
+      min-height: 6px;
+      transition: height 0.25s ease;
+    }
+
+    .chart-bar.today {
+      background: var(--accent);
+    }
+
+    /* صفحه ورود تمام صفحه */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 14px;
+      background: linear-gradient(145deg, var(--bg) 0%, var(--surface-alt) 100%);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .tabs-row {
+      display: flex;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-height: 40px;
+      border-radius: 9px;
+      font-weight: bold;
+      color: var(--text-muted);
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    [data-theme="dark"] .tab-btn.active {
+      color: var(--accent);
+    }
+
+    /* حالت‌های خالی و هشدار */
+    .state-box {
+      text-align: center;
+      padding: 32px 16px;
+      border: 1.5px dashed var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .banner-warning {
+      background: rgba(229, 162, 59, 0.14);
+      border: 1px solid var(--warning);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    /* استایل مخصوص چاپ */
+    @media print {
+      .sidebar, .topbar, .bottom-nav, .no-print, .toast-container, .modal-backdrop {
+        display: none !important;
+      }
+      .main-area {
+        margin: 0 !important;
+        width: 100% !important;
+        padding: 0 !important;
+      }
+      body, .card {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+        border-color: #CCCCCC !important;
+      }
+    }
+
+    .hidden { display: none !important; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .flex-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mt-1 { margin-top: 8px; }
+    .mt-2 { margin-top: 16px; }
+    .mb-1 { margin-bottom: 8px; }
+    .mb-2 { margin-bottom: 16px; }
+    .text-muted { color: var(--text-muted); font-size: 0.85rem; }
+    .text-bold { font-weight: bold; }
+  </style>
+  <link rel="manifest" href="./manifest.json">
+
+<meta name="theme-color" content="#183D35">
+</head>
+<body>
+
+  <!-- ناحیه اعلان‌های زنده برای دسترس‌پذیری -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- صفحه ورود و ثبت‌نام (Page 1) -->
+  <section id="authView" class="auth-screen" aria-label="ورود و ثبت‌نام">
+    <div class="auth-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div id="authLogoSlot"></div>
+          <div>
+            <h1 style="font-size:1.25rem; color:var(--primary);">FoodWise</h1>
+            <p class="text-muted" id="authSubtitle">فودوایز — دستیار هوشمند آشپزی و تغذیه</p>
+          </div>
+        </div>
+        <div class="flex-row">
+          <select id="authLangSelect" class="lang-select" aria-label="انتخاب زبان">
+            <option value="fa">فارسی</option>
+            <option value="en">English</option>
+            <option value="ar">العربية</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+          </select>
+          <button type="button" id="authThemeBtn" class="icon-btn" aria-label="تغییر تم روشن و تاریک"></button>
+        </div>
+      </div>
+
+      <div class="tabs-row" role="tablist">
+        <button type="button" role="tab" id="tabSignIn" class="tab-btn active" aria-selected="true">ورود به حساب</button>
+        <button type="button" role="tab" id="tabSignUp" class="tab-btn" aria-selected="false">ساخت حساب جدید</button>
+      </div>
+
+      <!-- فرم ورود -->
+      <form id="signInForm" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="loginUsername">نام کاربری (Username)</label>
+          <input type="text" id="loginUsername" class="form-control" autocomplete="username" required />
+          <span class="error-text" id="loginUsernameErr"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="loginPassword">رمز عبور (Password)</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" class="form-control" autocomplete="current-password" required />
+            <button type="button" class="password-toggle" data-toggle-pass="loginPassword" aria-label="نمایش یا مخفی کردن رمز عبور"></button>
+          </div>
+          <span class="error-text" id="loginPasswordErr"></span>
+        </div>
+
+        <div id="loginGeneralErr" class="error-text mb-1" role="alert"></div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;">
+          <span id="btnSignInText">ورود به فودوایز (Sign In)</span>
+        </button>
+      </form>
+
+      <!-- فرم ثبت‌نام -->
+      <form id="signUpForm" class="hidden" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="regUsername">نام کاربری (۴ تا ۲۰ کاراکتر) *</label>
+          <input type="text" id="regUsername" class="form-control" minlength="4" maxlength="20" autocomplete="username" required />
+          <span class="error-text" id="regUsernameErr"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="regDisplayName">نام نمایشی (اختیاری - حداکثر ۳۰ کاراکتر)</label>
+          <input type="text" id="regDisplayName" class="form-control" maxlength="30" />
+          <span class="error-text" id="regDisplayNameErr"></span>
+        </div>
+
+        <div class="grid-2" style="gap:10px;">
+          <div class="form-group">
+            <label class="form-label" for="regCountry">کشور *</label>
+            <select id="regCountry" class="form-control">
+              <option value="ایران">ایران</option>
+              <option value="ایتالیا">ایتالیا</option>
+              <option value="آمریکا">آمریکا</option>
+              <option value="ژاپن">ژاپن</option>
+              <option value="کره جنوبی">کره جنوبی</option>
+              <option value="ترکیه">ترکیه</option>
+              <option value="فرانسه">فرانسه</option>
+              <option value="هند">هند</option>
+              <option value="چین">چین</option>
+              <option value="مکزیک">مکزیک</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="regLang">زبان برنامه *</label>
+            <select id="regLang" class="form-control">
+              <option value="fa">فارسی</option>
+              <option value="en">English</option>
+              <option value="ar">العربية</option>
+              <option value="de">Deutsch</option>
+              <option value="fr">Français</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="regPassword">رمز عبور (حداقل ۸ کاراکتر) *</label>
+          <div class="password-wrap">
+            <input type="password" id="regPassword" class="form-control" minlength="8" maxlength="64" autocomplete="new-password" required />
+            <button type="button" class="password-toggle" data-toggle-pass="regPassword" aria-label="نمایش یا مخفی کردن رمز عبور"></button>
+          </div>
+          <span class="error-text" id="regPasswordErr"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="regConfirmPassword">تکرار رمز عبور *</label>
+          <div class="password-wrap">
+            <input type="password" id="regConfirmPassword" class="form-control" minlength="8" maxlength="64" autocomplete="new-password" required />
+            <button type="button" class="password-toggle" data-toggle-pass="regConfirmPassword" aria-label="نمایش یا مخفی کردن تکرار رمز عبور"></button>
+          </div>
+          <span class="error-text" id="regConfirmPasswordErr"></span>
+        </div>
+
+        <div id="regGeneralErr" class="error-text mb-1" role="alert"></div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;">
+          <span id="btnCreateAccountText">ایجاد حساب کاربری (Create Account)</span>
+        </button>
+      </form>
+
+      <p class="text-muted mt-2" style="font-size:0.78rem; text-align:center;">
+        تمامی اطلاعات حساب‌ها و رمز عبور با استاندارد امنیتی PBKDF2 به‌صورت آفلاین روی همین دستگاه ذخیره می‌شوند.
+      </p>
+    </div>
+  </section>
+
+  <!-- پوسته اصلی برنامه پس از ورود -->
+  <div id="mainAppShell" class="app-shell hidden">
+    <!-- سایدبار دسکتاپ -->
+    <aside class="sidebar" aria-label="منوی اصلی دسکتاپ">
+      <div>
+        <div class="brand-box">
+          <div id="sidebarLogoSlot"></div>
+          <div>
+            <div class="brand-title">FoodWise</div>
+            <div class="brand-sub" id="sidebarUserLabel">کاربر مهمان</div>
+          </div>
+        </div>
+        <nav>
+          <ul class="nav-list" id="desktopNavList"></ul>
+        </nav>
+      </div>
+      <div style="padding-top:14px; border-top:1px solid var(--border);">
+        <button type="button" id="sidebarSignOutBtn" class="btn btn-secondary" style="width:100%; justify-content:flex-start;">
+          <span id="signOutIconSlot1"></span>
+          <span data-i18n="signOut">خروج از حساب (Sign Out)</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- منوی کشویی موبایل -->
+    <div id="drawerBackdrop" class="drawer-backdrop"></div>
+    <aside id="mobileDrawer" class="mobile-drawer" aria-label="منوی کامل موبایل">
+      <div>
+        <div class="flex-between mb-2" style="padding-bottom:12px; border-bottom:1px solid var(--border);">
+          <div class="flex-row">
+            <div id="drawerLogoSlot"></div>
+            <div>
+              <div class="brand-title">FoodWise</div>
+              <div class="brand-sub" id="drawerUserLabel">کاربر</div>
+            </div>
+          </div>
+          <button type="button" id="closeDrawerBtn" class="icon-btn" aria-label="بستن منو"></button>
+        </div>
+        <nav>
+          <ul class="nav-list" id="drawerNavList"></ul>
+        </nav>
+      </div>
+      <div style="padding-top:12px; border-top:1px solid var(--border);">
+        <button type="button" id="drawerSignOutBtn" class="btn btn-danger" style="width:100%;">
+          <span data-i18n="signOut">خروج از حساب</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- بخش محتوای اصلی -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="openDrawerBtn" class="icon-btn mobile-only-menu-btn" aria-label="باز کردن منوی صفحات"></button>
+          <h1 class="page-heading" id="currentPageTitle">داشبورد اصلی</h1>
+        </div>
+        <div class="topbar-right">
+          <button type="button" id="calendarToggleBtn" class="btn btn-secondary btn-sm" aria-label="تغییر تقویم شمسی و میلادی" title="تغییر تقویم">
+            <span id="calendarModeLabel">شمسی</span>
+          </button>
+          <select id="topLangSelect" class="lang-select" aria-label="زبان برنامه">
+            <option value="fa">فارسی</option>
+            <option value="en">English</option>
+            <option value="ar">العربية</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+          </select>
+          <button type="button" id="topThemeBtn" class="icon-btn" aria-label="تغییر حالت روشن و تاریک"></button>
+        </div>
+      </header>
+
+      <main class="content-wrap" id="pageContainer" tabindex="-1"></main>
+    </div>
+
+    <!-- نوار ناوبری پایین موبایل -->
+    <nav class="bottom-nav" aria-label="ناوبری سریع موبایل" id="mobileBottomNav"></nav>
+  </div>
+
+  <!-- مدال عمومی جزئیات و فرم‌ها -->
+  <div id="appModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="appModalTitle" style="font-size:1.1rem;">عنوان</h2>
+        <button type="button" id="appModalCloseBtn" class="icon-btn" aria-label="بستن پنجره"></button>
+      </div>
+      <div id="appModalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ==========================================================================
+         ۱. آیکون‌های برداری درون‌خطی (Inline SVG) بدون وابستگی خارجی
+         ========================================================================== */
+      const ICONS = {
+        logo: `<svg width="38" height="38" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="4" y="4" width="56" height="56" rx="16" fill="#183D35"/>
+          <circle cx="32" cy="34" r="18" fill="#F6F7F2" stroke="#D6A85F" stroke-width="2.5"/>
+          <circle cx="32" cy="34" r="12" stroke="#2E6654" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <path d="M32 14C38 14 43 19 42 25C36 25 31 20 32 14Z" fill="#4F9D69"/>
+          <path d="M21 24V42M19 24V30C19 31.5 23 31.5 23 30V24" stroke="#183D35" stroke-width="2" stroke-linecap="round"/>
+          <path d="M43 24V42M43 24C45 24 45 30 43 30" stroke="#183D35" stroke-width="2" stroke-linecap="round"/>
+        </svg>`,
+        home: `<svg class="icon" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>`,
+        recipes: `<svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+        fridge: `<svg class="icon" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="5" y1="10" x2="19" y2="10"/><line x1="9" y1="6" x2="9" y2="8"/><line x1="9" y1="14" x2="9" y2="17"/></svg>`,
+        calorie: `<svg class="icon" viewBox="0 0 24 24"><path d="M12 2v4"/><path d="M12 18v4"/><circle cx="12" cy="12" r="7"/><path d="M12 9v3l2 2"/></svg>`,
+        shopping: `<svg class="icon" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.4 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 7H6"/></svg>`,
+        scan: `<svg class="icon" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2"/><path d="M17 4h2a1 1 0 0 1 1 1v2"/><path d="M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M7 20H5a1 1 0 0 1-1-1v-2"/><circle cx="12" cy="12" r="3.5"/></svg>`,
+        chef: `<svg class="icon" viewBox="0 0 24 24"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>`,
+        heart: `<svg class="icon" viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.2-8.7C1 8.8 3.3 5 7 5c2.1 0 3.8 1.1 5 2.7C13.2 6.1 14.9 5 17 5c3.7 0 6 3.8 4.2 7.3C19 16.4 12 21 12 21z"/></svg>`,
+        settings: `<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+        sun: `<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`,
+        moon: `<svg class="icon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+        menu: `<svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`,
+        close: `<svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+        eye: `<svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+        eyeOff: `<svg class="icon" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`,
+        plus: `<svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+        trash: `<svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>`,
+        edit: `<svg class="icon" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+        logout: `<svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+        alert: `<svg class="icon" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+        check: `<svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
+        print: `<svg class="icon" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>`,
+        download: `<svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`
+      };
+
+      /* ==========================================================================
+         ۲. چندزبانه‌سازی (۵ زبان: فارسی، انگلیسی، عربی، آلمانی، فرانسوی) و تقویم
+         ========================================================================== */
+      const I18N = {
+        fa: {
+          dashboard: 'داشبورد اصلی',
+          recipes: 'دستور غذاها',
+          fridge: 'یخچال من',
+          calorie: 'کالری‌شمار',
+          shopping: 'فهرست خرید',
+          recognition: 'تشخیص مواد غذایی',
+          chef: 'راهنمای آشپزی',
+          favorites: 'علاقه‌مندی‌ها',
+          settings: 'پروفایل و تنظیمات',
+          signOut: 'خروج از حساب',
+          welcome: 'خوش آمدید،',
+          foodOfDay: 'غذای پیشنهادی امروز',
+          foodOfWeek: 'غذای پیشنهادی هفته',
+          todayCalories: 'کالری ثبت‌شده امروز',
+          fridgeCount: 'مواد موجود در یخچال',
+          expiringSoon: 'هشدار انقضای نزدیک',
+          canCookNow: 'قابل تهیه با مواد یخچال',
+          recentRecipes: 'آخرین غذاهای مشاهده‌شده',
+          kcal: 'کیلوکالری',
+          minutes: 'دقیقه',
+          servings: 'وعده',
+          protein: 'پروتئین',
+          carbs: 'کربوهیدرات',
+          fat: 'چربی',
+          fiber: 'فیبر',
+          gram: 'گرم',
+          solar: 'شمسی',
+          gregorian: 'میلادی'
+        },
+        en: {
+          dashboard: 'Dashboard',
+          recipes: 'Recipes',
+          fridge: 'My Fridge',
+          calorie: 'Calorie Counter',
+          shopping: 'Shopping List',
+          recognition: 'Food Recognition',
+          chef: 'Chef Guide',
+          favorites: 'Favorites',
+          settings: 'Profile & Settings',
+          signOut: 'Sign Out',
+          welcome: 'Welcome,',
+          foodOfDay: 'Food of the Day',
+          foodOfWeek: 'Food of the Week',
+          todayCalories: 'Today Calories',
+          fridgeCount: 'Fridge Items',
+          expiringSoon: 'Expiring Soon',
+          canCookNow: 'Ready to Cook',
+          recentRecipes: 'Recently Viewed',
+          kcal: 'kcal',
+          minutes: 'min',
+          servings: 'servings',
+          protein: 'Protein',
+          carbs: 'Carbs',
+          fat: 'Fat',
+          fiber: 'Fiber',
+          gram: 'g',
+          solar: 'Jalali',
+          gregorian: 'Gregorian'
+        },
+        ar: {
+          dashboard: 'لوحة التحكم',
+          recipes: 'الوصفات',
+          fridge: 'ثلاجتي',
+          calorie: 'حاسبة السعرات',
+          shopping: 'قائمة التسوق',
+          recognition: 'التعرف على الطعام',
+          chef: 'دليل الطهي',
+          favorites: 'المفضلة',
+          settings: 'الملف والإعدادات',
+          signOut: 'تسجيل الخروج',
+          welcome: 'مرحباً،',
+          foodOfDay: 'طبق اليوم المقترح',
+          foodOfWeek: 'طبق الأسبوع',
+          todayCalories: 'سعرات اليوم',
+          fridgeCount: 'مكونات الثلاجة',
+          expiringSoon: 'تنبيه انتهاء الصلاحية',
+          canCookNow: 'جاهز للتحضير',
+          recentRecipes: 'شوهد مؤخراً',
+          kcal: 'سعرة',
+          minutes: 'دقيقة',
+          servings: 'حصص',
+          protein: 'بروتين',
+          carbs: 'كربوهيدرات',
+          fat: 'دهون',
+          fiber: 'ألياف',
+          gram: 'غ',
+          solar: 'هجري شمسي',
+          gregorian: 'ميلادي'
+        },
+        de: {
+          dashboard: 'Übersicht',
+          recipes: 'Rezepte',
+          fridge: 'Mein Kühlschrank',
+          calorie: 'Kalorienzähler',
+          shopping: 'Einkaufsliste',
+          recognition: 'Lebensmittelerkennung',
+          chef: 'Kochassistent',
+          favorites: 'Favoriten',
+          settings: 'Profil & Einstellungen',
+          signOut: 'Abmelden',
+          welcome: 'Willkommen,',
+          foodOfDay: 'Gericht des Tages',
+          foodOfWeek: 'Gericht der Woche',
+          todayCalories: 'Heutige Kalorien',
+          fridgeCount: 'Kühlschrank-Artikel',
+          expiringSoon: 'Bald ablaufend',
+          canCookNow: 'Sofort kochbar',
+          recentRecipes: 'Zuletzt angesehen',
+          kcal: 'kcal',
+          minutes: 'Min.',
+          servings: 'Portionen',
+          protein: 'Protein',
+          carbs: 'Kohlenhydrate',
+          fat: 'Fett',
+          fiber: 'Ballaststoffe',
+          gram: 'g',
+          solar: 'Jalali',
+          gregorian: 'Gregorianisch'
+        },
+        fr: {
+          dashboard: 'Tableau de bord',
+          recipes: 'Recettes',
+          fridge: 'Mon Réfrigérateur',
+          calorie: 'Compteur de calories',
+          shopping: 'Liste de courses',
+          recognition: 'Reconnaissance',
+          chef: 'Guide du Chef',
+          favorites: 'Favoris',
+          settings: 'Profil & Paramètres',
+          signOut: 'Déconnexion',
+          welcome: 'Bienvenue,',
+          foodOfDay: 'Plat du jour',
+          foodOfWeek: 'Plat de la semaine',
+          todayCalories: 'Calories du jour',
+          fridgeCount: 'Articles au frigo',
+          expiringSoon: 'Expire bientôt',
+          canCookNow: 'Prêt à cuisiner',
+          recentRecipes: 'Vus récemment',
+          kcal: 'kcal',
+          minutes: 'min',
+          servings: 'portions',
+          protein: 'Protéines',
+          carbs: 'Glucides',
+          fat: 'Lipides',
+          fiber: 'Fibres',
+          gram: 'g',
+          solar: 'Jalali',
+          gregorian: 'Grégorien'
+        }
+      };
+
+      const STORAGE_KEYS = {
+        LANG: 'foodwise_lang_v1',
+        THEME: 'foodwise_theme_v1',
+        CALENDAR: 'foodwise_calendar_v1',
+        SESSION: 'foodwise_session_v1',
+        DB_NAME: 'FoodWiseDB_v1',
+        DB_VERSION: 1
+      };
+
+      let state = {
+        lang: localStorage.getItem(STORAGE_KEYS.LANG) || 'fa',
+        theme: document.documentElement.getAttribute('data-theme') || 'light',
+        calendar: localStorage.getItem(STORAGE_KEYS.CALENDAR) || 'solar',
+        currentUser: null,
+        userData: null,
+        activePage: 'dashboard',
+        recipes: [],
+        recipeFilter: {
+          search: '',
+          category: 'all',
+          country: 'all',
+          calorieBand: 'all',
+          onlyCookable: false,
+          onlyVeg: false,
+          onlyQuick: false,
+          sort: 'newest'
+        },
+        chefSession: {
+          recipeId: null,
+          persona: 'kind',
+          stepIndex: 0
+        },
+        timer: {
+          secondsLeft: 0,
+          totalSeconds: 0,
+          running: false,
+          intervalId: null,
+          label: ''
+        }
+      };
+
+      function t(key) {
+        return (I18N[state.lang] && I18N[state.lang][key]) || I18N.fa[key] || key;
+      }
+
+      function formatNum(num) {
+        const val = Number(num);
+        if (Number.isNaN(val)) return '0';
+        const rounded = Math.round(val * 10) / 10;
+        if (state.lang === 'fa') {
+          return rounded.toLocaleString('fa-IR');
+        }
+        if (state.lang === 'ar') {
+          return rounded.toLocaleString('ar-EG');
+        }
+        return rounded.toLocaleString('en-US');
+      }
+
+      function formatDateDisplay(isoDateStr) {
+        if (!isoDateStr) return '—';
+        try {
+          const d = new Date(isoDateStr);
+          if (Number.isNaN(d.getTime())) return isoDateStr;
+          if (state.calendar === 'solar') {
+            return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit'
+            }).format(d);
+          }
+          const locale = state.lang === 'fa' ? 'fa-IR' : (state.lang === 'ar' ? 'ar-EG' : 'en-CA');
+          return new Intl.DateTimeFormat(locale, {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+          }).format(d);
+        } catch (e) {
+          return isoDateStr;
+        }
+      }
+
+      function normalizePersian(str) {
+        return String(str || '')
+          .trim()
+          .toLowerCase()
+          .replace(/ي/g, 'ی')
+          .replace(/ك/g, 'ک')
+          .replace(/ة/g, 'ه')
+          .replace(/\u200c/g, ' ')
+          .replace(/\s+/g, ' ');
+      }
+
+      /* ==========================================================================
+         ۳. بانک ۱۰۰ دستور غذای متنوع (چندزبانه، ارزش غذایی دقیق، تصاویر SVG اختصاصی)
+         ========================================================================== */
+      function build100Recipes() {
+        const baseDishes = [
+          {
+            fa: 'قورمه‌سبزی اصیل ایرانی', en: 'Persian Ghormeh Sabzi', ar: 'قورمة سبزي إيراني', de: 'Persischer Kräutereintopf', fr: 'Ragoût persan aux herbes',
+            country: 'ایران', category: 'غذاهای ایرانی', time: 90, servings: 4, veg: false, palette: ['#183D35', '#4F9D69', '#D6A85F'],
+            ingredients: [
+              { name: 'سبزی قورمه', amount: 400, unit: 'گرم', cal: 110, p: 6, c: 18, f: 1, fib: 8 },
+              { name: 'لوبیا قرمز', amount: 150, unit: 'گرم', cal: 495, p: 33, c: 90, f: 2, fib: 22 },
+              { name: 'گوشت خورشتی', amount: 300, unit: 'گرم', cal: 750, p: 78, c: 0, f: 48, fib: 0 },
+              { name: 'لیمو عمانی', amount: 3, unit: 'عدد', cal: 35, p: 1, c: 8, f: 0, fib: 2 },
+              { name: 'پیاز', amount: 100, unit: 'گرم', cal: 40, p: 1, c: 9, f: 0, fib: 2 }
+            ],
+            steps: ['پیاز خردشده را با کمی روغن تفت دهید تا طلایی شود.', 'گوشت و زردچوبه را اضافه کرده و ۵ دقیقه تفت دهید.', 'لوبیا قرمز خیس‌خورده و آب را اضافه کنید و ۴۵ دقیقه بپزید.', 'سبزی سرخ‌شده و لیمو عمانی سوراخ‌شده را بیفزایید تا خورش جا بیفتد.']
+          },
+          {
+            fa: 'زرشک‌پلو با مرغ مجلسی', en: 'Barberry Rice with Saffron Chicken', ar: 'أرز بالزرشك والدجاج', de: 'Berberitzenreis mit Safranhähnchen', fr: 'Riz à l’épine-vinette et poulet',
+            country: 'ایران', category: 'غذاهای ایرانی', time: 65, servings: 4, veg: false, palette: ['#B83B3B', '#D6A85F', '#2E6654'],
+            ingredients: [
+              { name: 'برنج', amount: 400, unit: 'گرم', cal: 1440, p: 28, c: 320, f: 2, fib: 4 },
+              { name: 'سینه مرغ', amount: 500, unit: 'گرم', cal: 825, p: 155, c: 0, f: 18, fib: 0 },
+              { name: 'زرشک', amount: 60, unit: 'گرم', cal: 180, p: 2, c: 42, f: 1, fib: 4 },
+              { name: 'پیاز', amount: 120, unit: 'گرم', cal: 48, p: 1, c: 11, f: 0, fib: 2 }
+            ],
+            steps: ['مرغ را با پیاز، نمک، زردچوبه و زعفران دم‌کرده بپزید.', 'برنج را آبکش کرده و با بخار ملایم دم بگذارید.', 'زرشک شسته‌شده را با مقدار کمی روغن و زعفران تفت کوتاه دهید.', 'برنج زعفرانی و زرشک را روی برنج سفید سرو کنید.']
+          },
+          {
+            fa: 'کوکو سبزی رژیمی تنوری', en: 'Baked Persian Herb Frittata', ar: 'كوكو الخضار بالفرن', de: 'Gebackenes Kräuter-Omelett', fr: 'Omelette persane aux herbes au four',
+            country: 'ایران', category: 'غذاهای گیاهی', time: 35, servings: 3, veg: true, palette: ['#2E6654', '#4F9D69', '#E5A23B'],
+            ingredients: [
+              { name: 'سبزی کوکو', amount: 350, unit: 'گرم', cal: 95, p: 5, c: 15, f: 1, fib: 7 },
+              { name: 'تخم مرغ', amount: 4, unit: 'عدد', cal: 288, p: 24, c: 2, f: 20, fib: 0 },
+              { name: 'گردو', amount: 30, unit: 'گرم', cal: 196, p: 4.5, c: 4, f: 19.5, fib: 2 }
+            ],
+            steps: ['تخم‌مرغ‌ها را با نمک، فلفل و زردچوبه خوب بزنید.', 'سبزی خردشده و گردوی نگینی را اضافه کنید.', 'مایه را در قالب چرب‌شده بریزید و ۲۵ دقیقه در فر ۱۸۰ درجه بپزید.']
+          },
+          {
+            fa: 'عدسی مقوی صبحانه', en: 'Spiced Persian Lentil Bowl', ar: 'حساء العدس الصباحي', de: 'Würzige Linsensuppe', fr: 'Bol de lentilles épicées',
+            country: 'ایران', category: 'صبحانه', time: 40, servings: 3, veg: true, palette: ['#6E4E37', '#D6A85F', '#4F9D69'],
+            ingredients: [
+              { name: 'عدس', amount: 250, unit: 'گرم', cal: 880, p: 62, c: 150, f: 3, fib: 26 },
+              { name: 'سیب زمینی', amount: 150, unit: 'گرم', cal: 115, p: 3, c: 26, f: 0, fib: 3 },
+              { name: 'پیاز', amount: 100, unit: 'گرم', cal: 40, p: 1, c: 9, f: 0, fib: 2 }
+            ],
+            steps: ['عدس خیس‌خورده را با پیاز داغ و زردچوبه روی حرارت بگذارید.', 'سیب‌زمینی نگینی را در ۲۰ دقیقه پایانی اضافه کنید.', 'با گلپر، آبلیمو تازه و نان سبوس‌دار سرو کنید.']
+          },
+          {
+            fa: 'پاستا پنه آلفردو سبک با مرغ', en: 'Light Chicken Penne Alfredo', ar: 'باستا بيني ألفريدو خفيفة', de: 'Leichte Hähnchen-Penne Alfredo', fr: 'Penne Alfredo léger au poulet',
+            country: 'ایتالیا', category: 'غذاهای ایتالیایی', time: 30, servings: 3, veg: false, palette: ['#D6A85F', '#2E6654', '#E5A23B'],
+            ingredients: [
+              { name: 'پاستا پنه', amount: 300, unit: 'گرم', cal: 1050, p: 36, c: 210, f: 4, fib: 9 },
+              { name: 'سینه مرغ', amount: 250, unit: 'گرم', cal: 412, p: 77, c: 0, f: 9, fib: 0 },
+              { name: 'قارچ', amount: 150, unit: 'گرم', cal: 33, p: 4.5, c: 5, f: 0.5, fib: 2 },
+              { name: 'شیر کم چرب', amount: 200, unit: 'میلی‌لیتر', cal: 90, p: 7, c: 10, f: 2, fib: 0 }
+            ],
+            steps: ['پاستا را در آب جوش و نمک به مدت ۱۰ دقیقه بپزید.', 'تکه‌های مرغ و قارچ را با سیر تفت دهید.', 'شیر کم‌چرب و پنیر پارمزان را اضافه کنید تا سس غلیظ شود و با پاستا مخلوط کنید.']
+          },
+          {
+            fa: 'پیتزا مارگاریتا خانگی', en: 'Homemade Margherita Pizza', ar: 'بيتزا مارغريتا منزلية', de: 'Hausgemachte Pizza Margherita', fr: 'Pizza Margherita maison',
+            country: 'ایتالیا', category: 'غذاهای ایتالیایی', time: 45, servings: 4, veg: true, palette: ['#C84B31', '#4F9D69', '#E5A23B'],
+            ingredients: [
+              { name: 'آرد گندم', amount: 300, unit: 'گرم', cal: 1090, p: 30, c: 228, f: 3, fib: 8 },
+              { name: 'پنیر موزارلا', amount: 180, unit: 'گرم', cal: 504, p: 39, c: 4, f: 36, fib: 0 },
+              { name: 'گوجه فرنگی', amount: 200, unit: 'گرم', cal: 36, p: 2, c: 8, f: 0, fib: 2.5 }
+            ],
+            steps: ['خمیر پیتزا را پهن کرده و سس گوجه و ریحان روی آن بمالید.', 'پنیر موزارلا و حلقه‌های گوجه را بچینید.', 'در فر ۲۲۰ درجه به مدت ۱۵ دقیقه بپزید.']
+          },
+          {
+            fa: 'برگر بوقلمون گریل و آووکادو', en: 'Grilled Turkey Avocado Burger', ar: 'برجر الديك الرومي المشوي', de: 'Gegrillter Puten-Avocado-Burger', fr: 'Burger de dinde grillée et avocat',
+            country: 'آمریکا', category: 'غذاهای آمریکایی', time: 25, servings: 2, veg: false, palette: ['#2E6654', '#D6A85F', '#8C583A'],
+            ingredients: [
+              { name: 'گوشت بوقلمون چرخ کرده', amount: 300, unit: 'گرم', cal: 450, p: 66, c: 0, f: 20, fib: 0 },
+              { name: 'نان همبرگر سبوس دار', amount: 2, unit: 'عدد', cal: 280, p: 10, c: 52, f: 4, fib: 6 },
+              { name: 'کاهو و گوجه فرنگی', amount: 100, unit: 'گرم', cal: 20, p: 1, c: 4, f: 0, fib: 2 }
+            ],
+            steps: ['گوشت بوقلمون را با ادویه و پیاز رنده‌شده ورز داده و فرم دهید.', 'هر طرف برگر را ۵ دقیقه روی گریل بپزید.', 'با نان سبوس‌دار، کاهو و گوجه تازه سرو کنید.']
+          },
+          {
+            fa: 'پنکیک جو دوسر و موز', en: 'Oat & Banana Healthy Pancakes', ar: 'بان كيك الشوفان والموز', de: 'Hafer-Bananen-Pfannkuchen', fr: 'Pancakes avoine et banane',
+            country: 'آمریکا', category: 'صبحانه', time: 20, servings: 2, veg: true, palette: ['#D6A85F', '#E5A23B', '#6E4E37'],
+            ingredients: [
+              { name: 'جو دوسر پرک', amount: 120, unit: 'گرم', cal: 456, p: 16, c: 80, f: 8, fib: 12 },
+              { name: 'موز', amount: 120, unit: 'گرم', cal: 107, p: 1.3, c: 27, f: 0.4, fib: 3 },
+              { name: 'تخم مرغ', amount: 2, unit: 'عدد', cal: 144, p: 12, c: 1, f: 10, fib: 0 }
+            ],
+            steps: ['موز، جو دوسر و تخم‌مرغ را در مخلوط‌کن یکدست کنید.', 'در تابه نچسب داغ، ملاقه کوچک از مایه بریزید.', 'پس از حباب زدن برگردانید و با عسل یا میوه سرو کنید.']
+          },
+          {
+            fa: 'سوشی رول سالمون و خیار', en: 'Salmon & Cucumber Sushi Roll', ar: 'سوشي السلمون والخيار', de: 'Lachs-Gurken-Sushi-Rolle', fr: 'Rouleau de sushi saumon et concombre',
+            country: 'ژاپن', category: 'غذاهای ژاپنی', time: 40, servings: 3, veg: false, palette: ['#183D35', '#E06D53', '#4F9D69'],
+            ingredients: [
+              { name: 'برنج سوشی', amount: 250, unit: 'گرم', cal: 875, p: 16, c: 195, f: 1, fib: 2 },
+              { name: 'ماهی سالمون', amount: 200, unit: 'گرم', cal: 416, p: 40, c: 0, f: 26, fib: 0 },
+              { name: 'خیار', amount: 100, unit: 'گرم', cal: 15, p: 0.7, c: 3.6, f: 0.1, fib: 0.5 }
+            ],
+            steps: ['برنج پخته‌شده را با سرکه برنج مزه‌دار کنید.', 'روی ورق جلبک نوری، برنج، نوار سالمون و خیار قرار دهید.', 'رول را محکم بپیچید و به ۸ قطعه مساوی برش بزنید.']
+          },
+          {
+            fa: 'سوپ میسو و توفو ژاپنی', en: 'Japanese Miso Tofu Soup', ar: 'حساء ميسو بالتوفو', de: 'Japanische Miso-Tofu-Suppe', fr: 'Soupe miso japonaise au tofu',
+            country: 'ژاپن', category: 'غذاهای ژاپنی', time: 15, servings: 2, veg: true, palette: ['#2E6654', '#D6A85F', '#4F9D69'],
+            ingredients: [
+              { name: 'توفو', amount: 150, unit: 'گرم', cal: 114, p: 12, c: 3, f: 7, fib: 1 },
+              { name: 'خمیر میسو', amount: 30, unit: 'گرم', cal: 60, p: 3.5, c: 8, f: 1.8, fib: 1.5 },
+              { name: 'پیازچه', amount: 40, unit: 'گرم', cal: 13, p: 0.7, c: 3, f: 0.1, fib: 1 }
+            ],
+            steps: ['آب را گرم کنید و خمیر میسو را در آن حل کنید (نجوشد).', 'مکعب‌های توفو و پیازچه خردشده را اضافه کنید.', 'بعد از ۳ دقیقه گرم سرو کنید.']
+          },
+          {
+            fa: 'بیبیمباپ سبزیجات و تخم‌مرغ', en: 'Korean Veggie Bibimbap', ar: 'بيبيمباب الخضار الكوري', de: 'Koreanisches Gemüse-Bibimbap', fr: 'Bibimbap coréen aux légumes',
+            country: 'کره جنوبی', category: 'غذاهای کره‌ای', time: 35, servings: 2, veg: true, palette: ['#C84B31', '#4F9D69', '#E5A23B'],
+            ingredients: [
+              { name: 'برنج', amount: 220, unit: 'گرم', cal: 792, p: 15, c: 176, f: 1, fib: 2 },
+              { name: 'اسفناج و هویج', amount: 200, unit: 'گرم', cal: 64, p: 4, c: 13, f: 0.5, fib: 5 },
+              { name: 'تخم مرغ', amount: 2, unit: 'عدد', cal: 144, p: 12, c: 1, f: 10, fib: 0 }
+            ],
+            steps: ['هویج خلالی و اسفناج را جداگانه تفت سبک دهید.', 'برنج را در کاسه بریزید و سبزیجات را منظم روی آن بچینید.', 'تخم‌مرغ نیمرو و سس فلفل ملایم را روی کاسه قرار دهید.']
+          },
+          {
+            fa: 'کباب آدانا مرغ ترکی', en: 'Turkish Chicken Adana Kebab', ar: 'كباب أضنة بالدجاج', de: 'Türkischer Hähnchen-Adana-Kebab', fr: 'Kebab Adana turc au poulet',
+            country: 'ترکیه', category: 'غذاهای ترکی', time: 35, servings: 3, veg: false, palette: ['#B83B3B', '#E5A23B', '#183D35'],
+            ingredients: [
+              { name: 'سینه و ران مرغ چرخ کرده', amount: 450, unit: 'گرم', cal: 765, p: 125, c: 0, f: 27, fib: 0 },
+              { name: 'فلفل دلمه ای قرمز', amount: 100, unit: 'گرم', cal: 31, p: 1, c: 6, f: 0.3, fib: 2 },
+              { name: 'گوجه فرنگی', amount: 150, unit: 'گرم', cal: 27, p: 1.5, c: 6, f: 0.3, fib: 1.8 }
+            ],
+            steps: ['مرغ چرخ‌شده را با فلفل دلمه‌ای ریزشده، پاپریکا و سیر مخلوط کنید.', 'مواد را به سیخ پهن بکشید و روی گریل کباب کنید.', 'همراه گوجه کبابی و جعفری سرو کنید.']
+          },
+          {
+            fa: 'راتاتویی سبزیجات فرانسوی', en: 'French Vegetable Ratatouille', ar: 'راتاتوي الخضار الفرنسي', de: 'Französisches Ratatouille', fr: 'Ratatouille provençale',
+            country: 'فرانسه', category: 'غذاهای فرانسوی', time: 45, servings: 4, veg: true, palette: ['#4F9D69', '#C84B31', '#D6A85F'],
+            ingredients: [
+              { name: 'بادمجان', amount: 250, unit: 'گرم', cal: 62, p: 2.5, c: 15, f: 0.5, fib: 7.5 },
+              { name: 'کدو سبز', amount: 250, unit: 'گرم', cal: 42, p: 3, c: 8, f: 0.8, fib: 2.5 },
+              { name: 'گوجه فرنگی', amount: 300, unit: 'گرم', cal: 54, p: 3, c: 12, f: 0.6, fib: 3.6 }
+            ],
+            steps: ['بادمجان، کدو و گوجه را حلقه‌ای هم‌اندازه برش بزنید.', 'در ظرف پیرکس روی سس گوجه و ریحان به ترتیب بچینید.', 'با روغن زیتون و آویشن ۳۰ دقیقه در فر ۱۸۰ درجه بپزید.']
+          },
+          {
+            fa: 'کاری نخود و اسفناج هندی', en: 'Indian Chickpea & Spinach Curry', ar: 'كاري الحمص والسبانخ', de: 'Indisches Kichererbsen-Spinat-Curry', fr: 'Curry indien pois chiches et épinards',
+            country: 'هند', category: 'غذاهای هندی', time: 35, servings: 3, veg: true, palette: ['#E5A23B', '#2E6654', '#B83B3B'],
+            ingredients: [
+              { name: 'نخود پخته', amount: 300, unit: 'گرم', cal: 492, p: 27, c: 82, f: 8, fib: 22 },
+              { name: 'اسفناج', amount: 200, unit: 'گرم', cal: 46, p: 5.8, c: 7.2, f: 0.8, fib: 4.4 },
+              { name: 'گوجه فرنگی', amount: 150, unit: 'گرم', cal: 27, p: 1.5, c: 6, f: 0.3, fib: 1.8 }
+            ],
+            steps: ['پیاز، سیر، زنجبیل و ادویه کاری را تفت دهید.', 'گوجه پوره شده و نخود را اضافه کرده و ۱۵ دقیقه بپزید.', 'برگ‌های اسفناج را در ۵ دقیقه آخر اضافه کنید.']
+          },
+          {
+            fa: 'نودل سبزیجات و مرغ چینی', en: 'Chinese Chicken & Veggie Stir-Fry Noodles', ar: 'نودل الدجاج والخضار الصيني', de: 'Chinesische Bratnudeln mit Hähnchen', fr: 'Nouilles sautées au poulet et légumes',
+            country: 'چین', category: 'غذاهای چینی', time: 25, servings: 3, veg: false, palette: ['#D6A85F', '#4F9D69', '#8C583A'],
+            ingredients: [
+              { name: 'نودل', amount: 250, unit: 'گرم', cal: 875, p: 28, c: 175, f: 5, fib: 6 },
+              { name: 'سینه مرغ', amount: 250, unit: 'گرم', cal: 412, p: 77, c: 0, f: 9, fib: 0 },
+              { name: 'کلم بروکلی و هویج', amount: 200, unit: 'گرم', cal: 72, p: 4, c: 15, f: 0.6, fib: 5 }
+            ],
+            steps: ['نودل را ۳ دقیقه در آب جوش بپزید و آبکش کنید.', 'مرغ نواری و سبزیجات را در تابه داغ سریع تفت دهید.', 'نودل و سس سویا کم‌نمک را اضافه کرده و ۲ دقیقه هم بزنید.']
+          },
+          {
+            fa: 'تاکو لوبیا سیاه و ذرت مکزیکی', en: 'Mexican Black Bean & Corn Tacos', ar: 'تاكو الفاصوليا السوداء والذرة', de: 'Mexikanische Tacos mit schwarzen Bohnen', fr: 'Tacos mexicains haricots noirs et maïs',
+            country: 'مکزیک', category: 'غذاهای مکزیکی', time: 25, servings: 3, veg: true, palette: ['#E5A23B', '#4F9D69', '#C84B31'],
+            ingredients: [
+              { name: 'نان تورتیلا', amount: 6, unit: 'عدد', cal: 540, p: 14, c: 96, f: 11, fib: 6 },
+              { name: 'لوبیا پخته', amount: 250, unit: 'گرم', cal: 330, p: 22, c: 60, f: 1.2, fib: 18 },
+              { name: 'ذرت و گوجه فرنگی', amount: 180, unit: 'گرم', cal: 110, p: 3.5, c: 24, f: 1.2, fib: 3.5 }
+            ],
+            steps: ['لوبیا و ذرت را با زیره، پاپریکا و آبلیمو ۵ دقیقه گرم کنید.', 'نان تورتیلا را روی تابه خشک گرم نمایید.', 'مواد را داخل نان ریخته و با سالسا گوجه و گشنیز سرو کنید.']
+          },
+          {
+            fa: 'اسموتی سبز سیب و اسفناج', en: 'Green Apple & Spinach Smoothie', ar: 'سموثي التفاح الأخضر والسبانخ', de: 'Grüner Apfel-Spinat-Smoothie', fr: 'Smoothie vert pomme et épinards',
+            country: 'ایران', category: 'نوشیدنی', time: 10, servings: 2, veg: true, palette: ['#4F9D69', '#2E6654', '#D6A85F'],
+            ingredients: [
+              { name: 'سیب سبز', amount: 200, unit: 'گرم', cal: 104, p: 0.5, c: 28, f: 0.3, fib: 4.8 },
+              { name: 'اسفناج تازه', amount: 80, unit: 'گرم', cal: 18, p: 2.3, c: 2.9, f: 0.3, fib: 1.8 },
+              { name: 'ماست یونانی کم چرب', amount: 150, unit: 'گرم', cal: 90, p: 15, f: 0.6, c: 5.5, fib: 0 }
+            ],
+            steps: ['تمام مواد را همراه نصف لیوان آب خنک در مخلوط‌کن بریزید.', 'به مدت ۴۵ ثانیه بزنید تا کاملاً یکدست شود.']
+          },
+          {
+            fa: 'پودینگ دانه چیا و توت‌فرنگی', en: 'Strawberry Chia Seed Pudding', ar: 'بودينغ الشيا والفراولة', de: 'Erdbeer-Chiasamen-Pudding', fr: 'Pudding de chia aux fraises',
+            country: 'فرانسه', category: 'دسر', time: 15, servings: 2, veg: true, palette: ['#C84B31', '#F6F7F2', '#4F9D69'],
+            ingredients: [
+              { name: 'دانه چیا', amount: 40, unit: 'گرم', cal: 194, p: 6.6, c: 17, f: 12.3, fib: 13.8 },
+              { name: 'شیر کم چرب', amount: 250, unit: 'میلی‌لیتر', cal: 112, p: 8.5, c: 12.5, f: 2.5, fib: 0 },
+              { name: 'توت فرنگی', amount: 120, unit: 'گرم', cal: 38, p: 0.8, c: 9.2, f: 0.4, fib: 2.4 }
+            ],
+            steps: ['دانه چیا و شیر را مخلوط کرده و ۲ ساعت در یخچال بگذارید.', 'توت‌فرنگی خردشده را روی پودینگ قرار دهید و سرو کنید.']
+          },
+          {
+            fa: 'خوراک لوبیا چیتی و قارچ', en: 'Pinto Bean & Mushroom Stew', ar: 'يخنة الفاصوليا والفطر', de: 'Wachtelbohnen-Pilz-Eintopf', fr: 'Ragoût de haricots pinto et champignons',
+            country: 'ایران', category: 'شام', time: 45, servings: 3, veg: true, palette: ['#8C583A', '#D6A85F', '#2E6654'],
+            ingredients: [
+              { name: 'لوبیا چیتی', amount: 250, unit: 'گرم', cal: 860, p: 53, c: 156, f: 3, fib: 38 },
+              { name: 'قارچ', amount: 200, unit: 'گرم', cal: 44, p: 6, c: 6.5, f: 0.7, fib: 2 },
+              { name: 'پیاز و رب گوجه', amount: 120, unit: 'گرم', cal: 75, p: 2, c: 16, f: 0.5, fib: 3 }
+            ],
+            steps: ['لوبیا چیتی خیس‌خورده را بپزید تا نرم شود.', 'پیاز، قارچ و رب گوجه را تفت داده و به لوبیا اضافه کنید.', '۱۵ دقیقه با شعله ملایم بپزید تا لعاب بیندازد.']
+          },
+          {
+            fa: 'سالاد سزار رژیمی با سس ماست', en: 'Light Yogurt Caesar Salad', ar: 'سلطة سيزر خفيفة بالزبادي', de: 'Leichter Joghurt-Caesar-Salat', fr: 'Salade César légère au yaourt',
+            country: 'ایتالیا', category: 'ناهار', time: 20, servings: 2, veg: false, palette: ['#4F9D69', '#D6A85F', '#183D35'],
+            ingredients: [
+              { name: 'کاهو رسمی', amount: 250, unit: 'گرم', cal: 42, p: 3, c: 8, f: 0.5, fib: 5 },
+              { name: 'سینه مرغ گریل', amount: 200, unit: 'گرم', cal: 330, p: 62, c: 0, f: 7.2, fib: 0 },
+              { name: 'ماست کم چرب', amount: 100, unit: 'گرم', cal: 60, p: 5, c: 7, f: 1.5, fib: 0 }
+            ],
+            steps: ['کاهو را خرد کرده و در ظرف بچینید.', 'سس را از ماست کم‌چرب، سیر، آبلیمو و خردل بسازید.', 'مرغ گریل‌شده برش‌خورده را روی سالاد قرار دهید.']
+          }
+        ];
+
+        // تولید ۱۰۰ دستور غذای کامل و واقعی با تنوع دسته‌بندی‌ها و کشورها
+        const variations = [
+          { suffixFa: 'کلاسیک', suffixEn: 'Classic', suffixAr: 'كلاسيكي', suffixDe: 'Klassisch', suffixFr: 'Classique', mult: 1.0, timeDelta: 0 },
+          { suffixFa: 'کم‌کالری و سبک', suffixEn: 'Light & Fit', suffixAr: 'خفيف وقليل السعرات', suffixDe: 'Leicht & Fit', suffixFr: 'Léger & Équilibré', mult: 0.78, timeDelta: -5 },
+          { suffixFa: 'ویژه خانوادگی', suffixEn: 'Family Style', suffixAr: 'عائلي', suffixDe: 'Familienart', suffixFr: 'Familial', mult: 1.25, timeDelta: 10 },
+          { suffixFa: 'سریع و دانشجویی', suffixEn: 'Quick Express', suffixAr: 'سريع التحضير', suffixDe: 'Schnell', suffixFr: 'Express', mult: 0.9, timeDelta: -10 },
+          { suffixFa: 'سرشار از پروتئین', suffixEn: 'High Protein', suffixAr: 'غني بالبروتين', suffixDe: 'Proteinreich', suffixFr: 'Riche en protéines', mult: 1.12, timeDelta: 5 }
+        ];
+
+        const extraCategories = ['ناهار', 'شام', 'صبحانه', 'غذاهای گیاهی', 'دسر', 'نوشیدنی'];
+        const recipes = [];
+        let idCounter = 1;
+
+        for (let v = 0; v < variations.length; v++) {
+          for (let b = 0; b < baseDishes.length; b++) {
+            const base = baseDishes[b];
+            const vr = variations[v];
+            const scaledIngredients = base.ingredients.map(ing => ({
+              name: ing.name,
+              amount: Math.max(1, Math.round(ing.amount * vr.mult)),
+              unit: ing.unit,
+              cal: Math.round(ing.cal * vr.mult),
+              p: Math.round(ing.p * vr.mult * 10) / 10,
+              c: Math.round(ing.c * vr.mult * 10) / 10,
+              f: Math.round(ing.f * vr.mult * 10) / 10,
+              fib: Math.round(ing.fib * vr.mult * 10) / 10
+            }));
+
+            const totals = scaledIngredients.reduce((acc, item) => {
+              acc.cal += item.cal;
+              acc.p += item.p;
+              acc.c += item.c;
+              acc.f += item.f;
+              acc.fib += item.fib;
+              return acc;
+            }, { cal: 0, p: 0, c: 0, f: 0, fib: 0 });
+
+            const servings = base.servings;
+            const perServingCal = Math.round(totals.cal / servings);
+            const prepTime = Math.max(10, base.time + vr.timeDelta);
+            const difficulty = prepTime <= 25 ? 'آسان' : (prepTime <= 50 ? 'متوسط' : 'حرفه‌ای');
+
+            recipes.push({
+              id: 'rec_' + idCounter,
+              numericId: idCounter,
+              names: {
+                fa: v === 0 ? base.fa : `${base.fa} (${vr.suffixFa})`,
+                en: v === 0 ? base.en : `${base.en} (${vr.suffixEn})`,
+                ar: v === 0 ? base.ar : `${base.ar} (${vr.suffixAr})`,
+                de: v === 0 ? base.de : `${base.de} (${vr.suffixDe})`,
+                fr: v === 0 ? base.fr : `${base.fr} (${vr.suffixFr})`
+              },
+              country: base.country,
+              category: v === 0 ? base.category : (base.veg ? 'غذاهای گیاهی' : extraCategories[(idCounter) % 4]),
+              prepTime: prepTime,
+              difficulty: difficulty,
+              servings: servings,
+              isVegetarian: base.veg,
+              palette: base.palette,
+              ingredients: scaledIngredients,
+              steps: base.steps,
+              totalCalories: totals.cal,
+              caloriesPerServing: perServingCal,
+              nutritionPerServing: {
+                protein: Math.round((totals.p / servings) * 10) / 10,
+                carbs: Math.round((totals.c / servings) * 10) / 10,
+                fat: Math.round((totals.f / servings) * 10) / 10,
+                fiber: Math.round((totals.fib / servings) * 10) / 10
+              },
+              createdAt: Date.now() - (idCounter * 3600000)
+            });
+            idCounter++;
+          }
+        }
+        return recipes;
+      }
+
+      function renderRecipeArtwork(recipe) {
+        const [c1, c2, c3] = recipe.palette || ['#183D35', '#2E6654', '#D6A85F'];
+        const seed = recipe.numericId || 1;
+        const shapeType = seed % 4;
+        let garnish = '';
+        if (shapeType === 0) {
+          garnish = `<circle cx="150" cy="78" r="44" fill="${c2}" opacity="0.9"/>
+                     <circle cx="138" cy="68" r="14" fill="${c3}"/>
+                     <circle cx="164" cy="84" r="11" fill="#F6F7F2" opacity="0.85"/>`;
+        } else if (shapeType === 1) {
+          garnish = `<rect x="104" y="42" width="92" height="72" rx="22" fill="${c2}"/>
+                     <path d="M120 78 Q150 48 180 78 T120 78" fill="${c3}"/>`;
+        } else if (shapeType === 2) {
+          garnish = `<circle cx="150" cy="78" r="46" fill="#F6F7F2" stroke="${c3}" stroke-width="5"/>
+                     <circle cx="150" cy="78" r="28" fill="${c2}"/>
+                     <path d="M150 54 C162 54 168 65 162 74 C154 72 148 64 150 54 Z" fill="#4F9D69"/>`;
+        } else {
+          garnish = `<ellipse cx="150" cy="82" rx="54" ry="36" fill="${c2}"/>
+                     <circle cx="132" cy="76" r="10" fill="${c3}"/>
+                     <circle cx="152" cy="70" r="12" fill="#4F9D69"/>
+                     <circle cx="168" cy="84" r="9" fill="#F6F7F2"/>`;
+        }
+        return `<svg viewBox="0 0 300 155" width="100%" height="155" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="grad_${recipe.id}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="300" height="155" fill="url(#grad_${recipe.id})" opacity="0.22"/>
+          <circle cx="150" cy="78" r="56" fill="#FFFFFF" opacity="0.9"/>
+          ${garnish}
+        </svg>`;
+      }
+
+      /* ==========================================================================
+         ۴. لایه امنیتی (PBKDF2 + Salt اختصاصی با Web Crypto API) و IndexedDB
+         ========================================================================== */
+      function bufferToHex(buffer) {
+        return Array.from(new Uint8Array(buffer))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+
+      async function hashPasswordPBKDF2(password, saltHex) {
+        const enc = new TextEncoder();
+        const keyMaterial = await window.crypto.subtle.importKey(
+          'raw',
+          enc.encode(password),
+          { name: 'PBKDF2' },
+          false,
+          ['deriveBits']
+        );
+        const saltBytes = new Uint8Array(saltHex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+        const derivedBits = await window.crypto.subtle.deriveBits(
+          {
+            name: 'PBKDF2',
+            salt: saltBytes,
+            iterations: 100000,
+            hash: 'SHA-256'
+          },
+          keyMaterial,
+          256
+        );
+        return bufferToHex(derivedBits);
+      }
+
+      function generateSaltHex() {
+        const arr = new Uint8Array(16);
+        window.crypto.getRandomValues(arr);
+        return bufferToHex(arr);
+      }
+
+      // مدیریت پایگاه‌داده IndexedDB
+      const DB = {
+        db: null,
+        open() {
+          return new Promise((resolve, reject) => {
+            if (this.db) return resolve(this.db);
+            const req = indexedDB.open(STORAGE_KEYS.DB_NAME, STORAGE_KEYS.DB_VERSION);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains('users')) {
+                db.createObjectStore('users', { keyPath: 'usernameLower' });
+              }
+              if (!db.objectStoreNames.contains('userData')) {
+                db.createObjectStore('userData', { keyPath: 'userId' });
+              }
+            };
+            req.onsuccess = (e) => {
+              this.db = e.target.result;
+              resolve(this.db);
+            };
+            req.onerror = () => reject(new Error('خطا در باز کردن پایگاه‌داده محلی IndexedDB'));
+          });
+        },
+        async get(storeName, key) {
+          const db = await this.open();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(storeName, 'readonly');
+            const store = tx.objectStore(storeName);
+            const req = store.get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(new Error('خطا در بازیابی اطلاعات'));
+          });
+        },
+        async put(storeName, value) {
+          const db = await this.open();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(storeName, 'readwrite');
+            const store = tx.objectStore(storeName);
+            const req = store.put(value);
+            req.onsuccess = () => resolve(true);
+            req.onerror = () => reject(new Error('خطا در ذخیره‌سازی اطلاعات'));
+          });
+        },
+        async delete(storeName, key) {
+          const db = await this.open();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(storeName, 'readwrite');
+            const store = tx.objectStore(storeName);
+            const req = store.delete(key);
+            req.onsuccess = () => resolve(true);
+            req.onerror = () => reject(new Error('خطا در حذف اطلاعات'));
+          });
+        }
+      };
+
+      function createDefaultUserData(userId) {
+        return {
+          userId: userId,
+          fridge: [],
+          calorieLogs: [],
+          shoppingList: [],
+          favorites: [],
+          recentRecipes: [],
+          customRecipes: [],
+          hiddenSampleIds: [],
+          settings: {
+            dailyCalorieGoal: 2000,
+            thresholds: {
+              greenMax: 350,
+              yellowMax: 550,
+              orangeMax: 750
+            },
+            expiryAlertDays: 3,
+            notificationsEnabled: true
+          }
+        };
+      }
+
+      async function saveCurrentUserData() {
+        if (!state.currentUser || !state.userData) return;
+        try {
+          await DB.put('userData', state.userData);
+        } catch (err) {
+          showToast('خطا در ذخیره‌سازی داده‌های کاربر در حافظه دستگاه.', 'error');
+        }
+      }
+
+      /* ==========================================================================
+         ۵. ابزارهای رابط کاربری (Toast، Modal امن بدون innerHTML مستقیم از ورودی کاربر)
+         ========================================================================== */
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        const span = document.createElement('span');
+        span.textContent = message;
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.setAttribute('aria-label', 'بستن پیام');
+        closeBtn.style.minWidth = '32px';
+        closeBtn.style.minHeight = '32px';
+        closeBtn.innerHTML = ICONS.close;
+        closeBtn.addEventListener('click', () => el.remove());
+        el.appendChild(span);
+        el.appendChild(closeBtn);
+        container.appendChild(el);
+        setTimeout(() => {
+          if (el.parentNode) el.remove();
+        }, 4200);
+      }
+
+      function openModal(titleText, buildBodyFn) {
+        const backdrop = document.getElementById('appModalBackdrop');
+        const titleEl = document.getElementById('appModalTitle');
+        const bodyEl = document.getElementById('appModalBody');
+        titleEl.textContent = titleText;
+        bodyEl.innerHTML = '';
+        buildBodyFn(bodyEl);
+        backdrop.classList.add('open');
+      }
+
+      function closeModal() {
+        document.getElementById('appModalBackdrop').classList.remove('open');
+      }
+
+      function confirmAction(titleText, messageText, onConfirm) {
+        openModal(titleText, (body) => {
+          const p = document.createElement('p');
+          p.textContent = messageText;
+          p.style.marginBottom = '18px';
+          const row = document.createElement('div');
+          row.className = 'flex-row';
+          row.style.justifyContent = 'flex-end';
+
+          const cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'btn btn-secondary';
+          cancelBtn.textContent = 'انصراف';
+          cancelBtn.addEventListener('click', closeModal);
+
+          const okBtn = document.createElement('button');
+          okBtn.type = 'button';
+          okBtn.className = 'btn btn-danger';
+          okBtn.textContent = 'تأیید و انجام';
+          okBtn.addEventListener('click', () => {
+            closeModal();
+            onConfirm();
+          });
+
+          row.appendChild(cancelBtn);
+          row.appendChild(okBtn);
+          body.appendChild(p);
+          body.appendChild(row);
+        });
+      }
+
+      /* ==========================================================================
+         ۶. منطق محاسبات واقعی (کالری، رنگ‌بندی، انقضا، تطبیق یخچال)
+         ========================================================================== */
+      function getCalorieStatus(calories) {
+        const th = (state.userData && state.userData.settings && state.userData.settings.thresholds) || {
+          greenMax: 350,
+          yellowMax: 550,
+          orangeMax: 750
+        };
+        if (calories <= th.greenMax) {
+          return { color: 'green', badgeClass: 'badge-green', label: 'سبز — کالری پایین‌تر' };
+        }
+        if (calories <= th.yellowMax) {
+          return { color: 'yellow', badgeClass: 'badge-yellow', label: 'زرد — کالری متوسط' };
+        }
+        if (calories <= th.orangeMax) {
+          return { color: 'orange', badgeClass: 'badge-orange', label: 'نارنجی — کالری نسبتاً بالا' };
+        }
+        return { color: 'red', badgeClass: 'badge-red', label: 'قرمز — کالری بالا' };
+      }
+
+      function getDaysUntilExpiry(expiryIso) {
+        if (!expiryIso) return null;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const exp = new Date(expiryIso);
+        exp.setHours(0, 0, 0, 0);
+        const diffMs = exp.getTime() - today.getTime();
+        return Math.round(diffMs / (1000 * 60 * 60 * 24));
+      }
+
+      function getAllVisibleRecipes() {
+        const hidden = new Set((state.userData && state.userData.hiddenSampleIds) || []);
+        const customs = (state.userData && state.userData.customRecipes) || [];
+        const samples = state.recipes.filter(r => !hidden.has(r.id));
+        return [...customs, ...samples];
+      }
+
+      function checkRecipeFridgeMatch(recipe) {
+        const fridge = (state.userData && state.userData.fridge) || [];
+        const fridgeNames = fridge.map(f => normalizePersian(f.name));
+        const available = [];
+        const missing = [];
+
+        recipe.ingredients.forEach(ing => {
+          const normIng = normalizePersian(ing.name);
+          const found = fridgeNames.some(fn => fn.includes(normIng) || normIng.includes(fn));
+          if (found) {
+            available.push(ing);
+          } else {
+            missing.push(ing);
+          }
+        });
+
+        const ratio = recipe.ingredients.length > 0 ? Math.round((available.length / recipe.ingredients.length) * 100) : 0;
+        return {
+          available,
+          missing,
+          ratio,
+          isFullyCookable: missing.length === 0 && available.length > 0
+        };
+      }
+
+      function getTodayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function getTodayCaloriesTotal() {
+        const logs = (state.userData && state.userData.calorieLogs) || [];
+        const today = getTodayKey();
+        return logs
+          .filter(l => l.dateKey === today)
+          .reduce((sum, item) => sum + Number(item.calories || 0), 0);
+      }
+
+      function findLowerCalorieAlternative(targetRecipe) {
+        const all = getAllVisibleRecipes();
+        const sameCat = all.filter(r =>
+          r.id !== targetRecipe.id &&
+          r.category === targetRecipe.category &&
+          r.caloriesPerServing < targetRecipe.caloriesPerServing
+        );
+        const pool = sameCat.length > 0 ? sameCat : all.filter(r =>
+          r.id !== targetRecipe.id &&
+          r.caloriesPerServing < targetRecipe.caloriesPerServing
+        );
+        if (pool.length === 0) return null;
+        pool.sort((a, b) => b.caloriesPerServing - a.caloriesPerServing);
+        // بهترین گزینه با اختلاف معنادار
+        const better = pool.find(r => (targetRecipe.caloriesPerServing - r.caloriesPerServing) >= 40) || pool[0];
+        return better;
+      }
+
+      /* ==========================================================================
+         ۷. احراز هویت محلی (ثبت‌نام، ورود، خروج، بازیابی نشست)
+         ========================================================================== */
+      function clearAuthErrors() {
+        ['loginUsernameErr', 'loginPasswordErr', 'loginGeneralErr', 'regUsernameErr', 'regDisplayNameErr', 'regPasswordErr', 'regConfirmPasswordErr', 'regGeneralErr']
+          .forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = '';
+          });
+      }
+
+      async function handleSignUp(e) {
+        e.preventDefault();
+        clearAuthErrors();
+
+        const username = document.getElementById('regUsername').value.trim();
+        const displayName = document.getElementById('regDisplayName').value.trim();
+        const country = document.getElementById('regCountry').value;
+        const lang = document.getElementById('regLang').value;
+        const password = document.getElementById('regPassword').value;
+        const confirmPassword = document.getElementById('regConfirmPassword').value;
+
+        let valid = true;
+        if (username.length < 4 || username.length > 20) {
+          document.getElementById('regUsernameErr').textContent = 'نام کاربری باید بین ۴ تا ۲۰ کاراکتر باشد.';
+          valid = false;
+        }
+        if (displayName.length > 30) {
+          document.getElementById('regDisplayNameErr').textContent = 'نام نمایشی نباید بیشتر از ۳۰ کاراکتر باشد.';
+          valid = false;
+        }
+        if (password.length < 8 || password.length > 64) {
+          document.getElementById('regPasswordErr').textContent = 'رمز عبور باید حداقل ۸ کاراکتر داشته باشد.';
+          valid = false;
+        }
+        if (password !== confirmPassword) {
+          document.getElementById('regConfirmPasswordErr').textContent = 'رمز عبور و تکرار آن یکسان نیستند.';
+          valid = false;
+        }
+        if (!valid) return;
+
+        try {
+          const usernameLower = username.toLowerCase();
+          const existing = await DB.get('users', usernameLower);
+          if (existing) {
+            document.getElementById('regUsernameErr').textContent = 'این نام کاربری قبلاً ثبت شده است. نام دیگری انتخاب کنید.';
+            return;
+          }
+
+          const salt = generateSaltHex();
+          const passwordHash = await hashPasswordPBKDF2(password, salt);
+          const userId = 'usr_' + Date.now() + '_' + salt.slice(0, 6);
+
+          const newUser = {
+            userId,
+            username,
+            usernameLower,
+            displayName: displayName || username,
+            country,
+            lang,
+            salt,
+            passwordHash,
+            createdAt: new Date().toISOString()
+          };
+
+          await DB.put('users', newUser);
+          const newUserData = createDefaultUserData(userId);
+          await DB.put('userData', newUserData);
+
+          applyLanguage(lang);
+          await enterAppSession(newUser, newUserData);
+          showToast('حساب کاربری با موفقیت ایجاد شد و وارد شدید.', 'success');
+        } catch (err) {
+          document.getElementById('regGeneralErr').textContent = 'خطا در ایجاد حساب کاربری: ' + err.message;
+        }
+      }
+
+      async function handleSignIn(e) {
+        e.preventDefault();
+        clearAuthErrors();
+
+        const username = document.getElementById('loginUsername').value.trim();
+        const password = document.getElementById('loginPassword').value;
+
+        if (!username) {
+          document.getElementById('loginUsernameErr').textContent = 'لطفاً نام کاربری را وارد کنید.';
+          return;
+        }
+        if (!password) {
+          document.getElementById('loginPasswordErr').textContent = 'لطفاً رمز عبور را وارد کنید.';
+          return;
+        }
+
+        try {
+          const user = await DB.get('users', username.toLowerCase());
+          if (!user) {
+            document.getElementById('loginGeneralErr').textContent = 'نام کاربری یا رمز عبور نادرست است.';
+            return;
+          }
+
+          const computedHash = await hashPasswordPBKDF2(password, user.salt);
+          if (computedHash !== user.passwordHash) {
+            document.getElementById('loginGeneralErr').textContent = 'نام کاربری یا رمز عبور نادرست است.';
+            return;
+          }
+
+          let uData = await DB.get('userData', user.userId);
+          if (!uData) {
+            uData = createDefaultUserData(user.userId);
+            await DB.put('userData', uData);
+          }
+
+          applyLanguage(user.lang || state.lang);
+          await enterAppSession(user, uData);
+          showToast(`خوش آمدید ${user.displayName}! اطلاعات شما بازیابی شد.`, 'success');
+        } catch (err) {
+          document.getElementById('loginGeneralErr').textContent = 'خطا در ورود به حساب: ' + err.message;
+        }
+      }
+
+      async function enterAppSession(user, userData) {
+        state.currentUser = user;
+        state.userData = userData;
+        localStorage.setItem(STORAGE_KEYS.SESSION, user.usernameLower);
+
+        document.getElementById('authView').classList.add('hidden');
+        document.getElementById('mainAppShell').classList.remove('hidden');
+        document.getElementById('sidebarUserLabel').textContent = `${user.displayName} (${user.country})`;
+        document.getElementById('drawerUserLabel').textContent = `${user.displayName} (${user.country})`;
+
+        renderNavigation();
+        navigateTo('dashboard');
+      }
+
+      function signOutUser() {
+        localStorage.removeItem(STORAGE_KEYS.SESSION);
+        state.currentUser = null;
+        state.userData = null;
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('mainAppShell').classList.add('hidden');
+        document.getElementById('authView').classList.remove('hidden');
+        showToast('با موفقیت خارج شدید. اطلاعات حساب شما محفوظ ماند.', 'info');
+      }
+
+      /* ==========================================================================
+         ۸. ناوبری بین ۱۰ صفحه اصلی برنامه
+         ========================================================================== */
+      const NAV_ITEMS = [
+        { id: 'dashboard', icon: 'home', key: 'dashboard', bottom: true },
+        { id: 'recipes', icon: 'recipes', key: 'recipes', bottom: true },
+        { id: 'fridge', icon: 'fridge', key: 'fridge', bottom: true },
+        { id: 'calorie', icon: 'calorie', key: 'calorie', bottom: true },
+        { id: 'shopping', icon: 'shopping', key: 'shopping', bottom: true },
+        { id: 'recognition', icon: 'scan', key: 'recognition', bottom: false },
+        { id: 'chef', icon: 'chef', key: 'chef', bottom: false },
+        { id: 'favorites', icon: 'heart', key: 'favorites', bottom: false },
+        { id: 'settings', icon: 'settings', key: 'settings', bottom: false }
+      ];
+
+      function renderNavigation() {
+        const desktopList = document.getElementById('desktopNavList');
+        const drawerList = document.getElementById('drawerNavList');
+        const bottomNav = document.getElementById('mobileBottomNav');
+
+        desktopList.innerHTML = '';
+        drawerList.innerHTML = '';
+        bottomNav.innerHTML = '';
+
+        NAV_ITEMS.forEach(item => {
+          // دسکتاپ
+          const liD = document.createElement('li');
+          const btnD = document.createElement('button');
+          btnD.type = 'button';
+          btnD.className = 'nav-btn' + (state.activePage === item.id ? ' active' : '');
+          btnD.innerHTML = ICONS[item.icon];
+          const spanD = document.createElement('span');
+          spanD.textContent = t(item.key);
+          btnD.appendChild(spanD);
+          btnD.addEventListener('click', () => navigateTo(item.id));
+          liD.appendChild(btnD);
+          desktopList.appendChild(liD);
+
+          // کشوی موبایل
+          const liM = document.createElement('li');
+          const btnM = document.createElement('button');
+          btnM.type = 'button';
+          btnM.className = 'nav-btn' + (state.activePage === item.id ? ' active' : '');
+          btnM.innerHTML = ICONS[item.icon];
+          const spanM = document.createElement('span');
+          spanM.textContent = t(item.key);
+          btnM.appendChild(spanM);
+          btnM.addEventListener('click', () => {
+            closeMobileDrawer();
+            navigateTo(item.id);
+          });
+          liM.appendChild(btnM);
+          drawerList.appendChild(liM);
+
+          // نوار پایین موبایل
+          if (item.bottom) {
+            const btnB = document.createElement('button');
+            btnB.type = 'button';
+            btnB.className = 'bottom-nav-btn' + (state.activePage === item.id ? ' active' : '');
+            btnB.innerHTML = ICONS[item.icon];
+            const spanB = document.createElement('span');
+            spanB.textContent = t(item.key);
+            btnB.appendChild(spanB);
+            btnB.addEventListener('click', () => navigateTo(item.id));
+            bottomNav.appendChild(btnB);
+          }
+        });
+      }
+
+      function navigateTo(pageId) {
+        state.activePage = pageId;
+        const navObj = NAV_ITEMS.find(n => n.id === pageId);
+        document.getElementById('currentPageTitle').textContent = navObj ? t(navObj.key) : t('dashboard');
+        renderNavigation();
+
+        const container = document.getElementById('pageContainer');
+        container.innerHTML = '';
+
+        switch (pageId) {
+          case 'dashboard': renderDashboardPage(container); break;
+          case 'recipes': renderRecipesPage(container); break;
+          case 'fridge': renderFridgePage(container); break;
+          case 'calorie': renderCaloriePage(container); break;
+          case 'shopping': renderShoppingPage(container); break;
+          case 'recognition': renderRecognitionPage(container); break;
+          case 'chef': renderChefGuidePage(container); break;
+          case 'favorites': renderFavoritesPage(container); break;
+          case 'settings': renderSettingsPage(container); break;
+          default: renderDashboardPage(container);
+        }
+      }
+
+      /* ==========================================================================
+         ۹. صفحه دوم: داشبورد اصلی (Dashboard)
+         ========================================================================== */
+      function renderDashboardPage(container) {
+        const allRecipes = getAllVisibleRecipes();
+        const userCountry = state.currentUser.country;
+        const countryRecipes = allRecipes.filter(r => r.country === userCountry);
+        const pool = countryRecipes.length > 0 ? countryRecipes : allRecipes;
+
+        const dayIndex = new Date().getDate() % pool.length;
+        const weekIndex = Math.floor(new Date().getDate() / 7) % pool.length;
+        const foodOfDay = pool[dayIndex];
+        const foodOfWeek = pool[(weekIndex + 3) % pool.length];
+
+        const todayCal = getTodayCaloriesTotal();
+        const goalCal = state.userData.settings.dailyCalorieGoal || 2000;
+        const fridgeItems = state.userData.fridge || [];
+        const expiringItems = fridgeItems.filter(item => {
+          const days = getDaysUntilExpiry(item.expiryDate);
+          return days !== null && days <= (state.userData.settings.expiryAlertDays || 3);
+        });
+
+        const cookableRecipes = allRecipes.filter(r => checkRecipeFridgeMatch(r).isFullyCookable);
+
+        // بنر خوشامدگویی و دسترسی سریع
+        const hero = document.createElement('div');
+        hero.className = 'card mb-2';
+        hero.style.background = 'linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)';
+        hero.style.color = '#FFFFFF';
+        hero.innerHTML = `
+          <div class="flex-between">
+            <div>
+              <h2 style="font-size:1.2rem; margin-bottom:4px;" id="dashWelcomeTitle"></h2>
+              <p style="opacity:0.9; font-size:0.88rem;">امروز ${formatDateDisplay(new Date().toISOString())} — کشور منتخب: ${state.currentUser.country}</p>
+            </div>
+            <div class="flex-row">
+              <button type="button" id="quickAddCalBtn" class="btn btn-accent btn-sm">+ ثبت کالری</button>
+              <button type="button" id="quickAddFridgeBtn" class="btn btn-secondary btn-sm" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.3);">+ یخچال من</button>
+              <button type="button" id="quickShopBtn" class="btn btn-secondary btn-sm" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.3);">فهرست خرید</button>
+            </div>
+          </div>
+        `;
+        hero.querySelector('#dashWelcomeTitle').textContent = `${t('welcome')} ${state.currentUser.displayName}`;
+        hero.querySelector('#quickAddCalBtn').addEventListener('click', () => navigateTo('calorie'));
+        hero.querySelector('#quickAddFridgeBtn').addEventListener('click', () => navigateTo('fridge'));
+        hero.querySelector('#quickShopBtn').addEventListener('click', () => navigateTo('shopping'));
+        container.appendChild(hero);
+
+        // هشدار مواد نزدیک انقضا
+        if (expiringItems.length > 0 && state.userData.settings.notificationsEnabled) {
+          const warn = document.createElement('div');
+          warn.className = 'banner-warning';
+          warn.innerHTML = `${ICONS.alert}<div><strong>هشدار مدیریت انقضا:</strong> <span>${formatNum(expiringItems.length)} ماده غذایی در یخچال شما به تاریخ انقضا نزدیک شده یا منقضی شده‌اند (${expiringItems.map(i => i.name).join('، ')}).</span></div>`;
+          container.appendChild(warn);
+        }
+
+        // ۴ کارت شاخص کلیدی
+        const statsGrid = document.createElement('div');
+        statsGrid.className = 'grid-4 mb-2';
+        const pct = Math.min(100, Math.round((todayCal / goalCal) * 100));
+        statsGrid.innerHTML = `
+          <div class="card">
+            <div class="text-muted">${t('todayCalories')}</div>
+            <div style="font-size:1.25rem; font-weight:bold; margin:6px 0;">${formatNum(todayCal)} <span style="font-size:0.8rem;">/ ${formatNum(goalCal)} ${t('kcal')}</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${todayCal > goalCal ? 'var(--danger)' : 'var(--success)'};"></div></div>
+          </div>
+          <div class="card">
+            <div class="text-muted">${t('fridgeCount')}</div>
+            <div style="font-size:1.35rem; font-weight:bold; margin:6px 0;">${formatNum(fridgeItems.length)} قلم</div>
+            <div class="text-muted">${formatNum(expiringItems.length)} مورد نزدیک انقضا</div>
+          </div>
+          <div class="card">
+            <div class="text-muted">${t('canCookNow')}</div>
+            <div style="font-size:1.35rem; font-weight:bold; margin:6px 0;">${formatNum(cookableRecipes.length)} غذا</div>
+            <div class="text-muted">براساس موجودی فعلی خانه</div>
+          </div>
+          <div class="card">
+            <div class="text-muted">${t('favorites')}</div>
+            <div style="font-size:1.35rem; font-weight:bold; margin:6px 0;">${formatNum(state.userData.favorites.length)} دستور</div>
+            <div class="text-muted">${formatNum(state.userData.shoppingList.filter(s => !s.bought).length)} خرید باقی‌مانده</div>
+          </div>
+        `;
+        container.appendChild(statsGrid);
+
+        // غذای پیشنهادی روز و هفته
+        const featGrid = document.createElement('div');
+        featGrid.className = 'grid-2 mb-2';
+        [
+          { label: t('foodOfDay'), recipe: foodOfDay },
+          { label: t('foodOfWeek'), recipe: foodOfWeek }
+        ].forEach(item => {
+          if (!item.recipe) return;
+          const card = document.createElement('div');
+          card.className = 'card';
+          const status = getCalorieStatus(item.recipe.caloriesPerServing);
+          card.innerHTML = `
+            <div class="flex-between mb-1">
+              <span class="badge badge-neutral">${item.label}</span>
+              <span class="badge ${status.badgeClass}">${formatNum(item.recipe.caloriesPerServing)} ${t('kcal')}</span>
+            </div>
+            <h3 style="font-size:1.05rem; margin-bottom:4px;">${item.recipe.names[state.lang] || item.recipe.names.fa}</h3>
+            <p class="text-muted mb-1">${item.recipe.country} • ${formatNum(item.recipe.prepTime)} ${t('minutes')} • ${item.recipe.category}</p>
+            <div class="flex-row">
+              <button type="button" class="btn btn-primary btn-sm view-rec-btn">مشاهده دستور پخت</button>
+              <button type="button" class="btn btn-secondary btn-sm cook-rec-btn">شروع با راهنمای سرآشپز</button>
+            </div>
+          `;
+          card.querySelector('.view-rec-btn').addEventListener('click', () => openRecipeDetailModal(item.recipe));
+          card.querySelector('.cook-rec-btn').addEventListener('click', () => {
+            state.chefSession.recipeId = item.recipe.id;
+            state.chefSession.stepIndex = 0;
+            navigateTo('chef');
+          });
+          featGrid.appendChild(card);
+        });
+        container.appendChild(featGrid);
+
+        // نمودار ۷ روز اخیر و آخرین غذاهای مشاهده‌شده
+        const bottomGrid = document.createElement('div');
+        bottomGrid.className = 'grid-2';
+
+        // نمودار
+        const chartCard = document.createElement('div');
+        chartCard.className = 'card';
+        chartCard.innerHTML = `<h3 style="font-size:1rem; margin-bottom:8px;">نمودار کالری ۷ روز اخیر</h3>`;
+        const barsWrap = document.createElement('div');
+        barsWrap.className = 'chart-bars';
+        const logs = state.userData.calorieLogs || [];
+        let maxVal = goalCal;
+        const daysData = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const sum = logs.filter(l => l.dateKey === key).reduce((s, x) => s + Number(x.calories || 0), 0);
+          if (sum > maxVal) maxVal = sum;
+          daysData.push({ key, sum, isToday: i === 0, label: formatDateDisplay(d.toISOString()).slice(-5) });
+        }
+        daysData.forEach(day => {
+          const col = document.createElement('div');
+          col.className = 'chart-col';
+          const hPct = Math.max(5, Math.round((day.sum / maxVal) * 100));
+          col.innerHTML = `
+            <span style="font-size:0.7rem; color:var(--text-muted);">${day.sum > 0 ? formatNum(day.sum) : ''}</span>
+            <div class="chart-bar ${day.isToday ? 'today' : ''}" style="height:${hPct}%;" title="${day.label}: ${day.sum} kcal"></div>
+            <span style="font-size:0.72rem;">${day.label}</span>
+          `;
+          barsWrap.appendChild(col);
+        });
+        chartCard.appendChild(barsWrap);
+        bottomGrid.appendChild(chartCard);
+
+        // آخرین غذاهای مشاهده‌شده و پیشنهاد با مواد موجود
+        const recentCard = document.createElement('div');
+        recentCard.className = 'card';
+        recentCard.innerHTML = `<h3 style="font-size:1rem; margin-bottom:10px;">${t('recentRecipes')} و پیشنهاد یخچال</h3>`;
+        const recentIds = state.userData.recentRecipes || [];
+        const listRecipes = recentIds.length > 0
+          ? recentIds.map(id => allRecipes.find(r => r.id === id)).filter(Boolean).slice(0, 4)
+          : (cookableRecipes.length > 0 ? cookableRecipes.slice(0, 4) : allRecipes.slice(0, 4));
+
+        if (listRecipes.length === 0) {
+          recentCard.innerHTML += `<p class="text-muted">هنوز غذایی مشاهده نشده است.</p>`;
+        } else {
+          listRecipes.forEach(r => {
+            const row = document.createElement('div');
+            row.className = 'flex-between';
+            row.style.padding = '8px 0';
+            row.style.borderBottom = '1px solid var(--border)';
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = r.names[state.lang] || r.names.fa;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-secondary btn-sm';
+            btn.textContent = 'مشاهده';
+            btn.addEventListener('click', () => openRecipeDetailModal(r));
+            row.appendChild(nameSpan);
+            row.appendChild(btn);
+            recentCard.appendChild(row);
+          });
+        }
+        bottomGrid.appendChild(recentCard);
+        container.appendChild(bottomGrid);
+      }
+
+      /* ==========================================================================
+         ۱۰. صفحه سوم: دستور غذاها (Recipes)
+         ========================================================================== */
+      function renderRecipesPage(container) {
+        const allRecipes = getAllVisibleRecipes();
+        const categories = ['all', ...new Set(allRecipes.map(r => r.category))];
+        const countries = ['all', ...new Set(allRecipes.map(r => r.country))];
+
+        // نوار جست‌وجو، فیلتر و مرتب‌سازی
+        const filterCard = document.createElement('div');
+        filterCard.className = 'card mb-2';
+        filterCard.innerHTML = `
+          <div class="flex-between mb-1">
+            <h2 style="font-size:1.05rem;">بانک دستورهای غذایی (${formatNum(allRecipes.length)} دستور فعال)</h2>
+            <div class="flex-row">
+              <button type="button" id="addCustomRecipeBtn" class="btn btn-primary btn-sm">+ افزودن دستور جدید</button>
+              <button type="button" id="manageSampleRecipesBtn" class="btn btn-secondary btn-sm">مدیریت داده‌های نمونه</button>
+            </div>
+          </div>
+          <div class="grid-3 mt-1">
+            <div>
+              <label class="form-label" for="recSearchInput">جست‌وجو (نام غذا، ماده اولیه، کشور)</label>
+              <input type="search" id="recSearchInput" class="form-control" placeholder="مثلاً: مرغ، قورمه، ایتالیا..." />
+            </div>
+            <div>
+              <label class="form-label" for="recCatSelect">دسته‌بندی</label>
+              <select id="recCatSelect" class="form-control"></select>
+            </div>
+            <div>
+              <label class="form-label" for="recCountrySelect">کشور مبدأ</label>
+              <select id="recCountrySelect" class="form-control"></select>
+            </div>
+          </div>
+          <div class="grid-3 mt-1">
+            <div>
+              <label class="form-label" for="recCalSelect">محدوده کالری</label>
+              <select id="recCalSelect" class="form-control">
+                <option value="all">همه سطوح کالری</option>
+                <option value="low">کم‌کالری‌تر (سبز)</option>
+                <option value="medium">متوسط (زرد)</option>
+                <option value="high">پرکالری‌تر (نارنجی و قرمز)</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="recSortSelect">مرتب‌سازی براساس</label>
+              <select id="recSortSelect" class="form-control">
+                <option value="newest">جدیدترین</option>
+                <option value="oldest">قدیمی‌ترین</option>
+                <option value="calAsc">کمترین کالری</option>
+                <option value="calDesc">بیشترین کالری</option>
+                <option value="timeAsc">کوتاه‌ترین زمان آماده‌سازی</option>
+                <option value="timeDesc">بیشترین زمان آماده‌سازی</option>
+              </select>
+            </div>
+            <div style="display:flex; flex-direction:column; justify-content:flex-end; gap:6px;">
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.85rem;">
+                <input type="checkbox" id="chkCookable" /> قابل تهیه با مواد موجود در یخچال
+              </label>
+              <div class="flex-row">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.85rem;">
+                  <input type="checkbox" id="chkVeg" /> گیاهی
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.85rem;">
+                  <input type="checkbox" id="chkQuick" /> سریع و آسان (≤ ۲۵ دقیقه)
+                </label>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const catSel = filterCard.querySelector('#recCatSelect');
+        categories.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c === 'all' ? 'همه دسته‌بندی‌ها' : c;
+          catSel.appendChild(opt);
+        });
+
+        const countrySel = filterCard.querySelector('#recCountrySelect');
+        countries.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c === 'all' ? 'همه کشورها' : c;
+          countrySel.appendChild(opt);
+        });
+
+        // بازیابی مقادیر فیلتر فعلی
+        const searchInput = filterCard.querySelector('#recSearchInput');
+        searchInput.value = state.recipeFilter.search;
+        catSel.value = state.recipeFilter.category;
+        countrySel.value = state.recipeFilter.country;
+        filterCard.querySelector('#recCalSelect').value = state.recipeFilter.calorieBand;
+        filterCard.querySelector('#recSortSelect').value = state.recipeFilter.sort;
+        filterCard.querySelector('#chkCookable').checked = state.recipeFilter.onlyCookable;
+        filterCard.querySelector('#chkVeg').checked = state.recipeFilter.onlyVeg;
+        filterCard.querySelector('#chkQuick').checked = state.recipeFilter.onlyQuick;
+
+        const gridWrap = document.createElement('div');
+        gridWrap.className = 'grid-3';
+
+        function applyAndRenderRecipes() {
+          const q = normalizePersian(state.recipeFilter.search);
+          let list = getAllVisibleRecipes().filter(r => {
+            if (state.recipeFilter.category !== 'all' && r.category !== state.recipeFilter.category) return false;
+            if (state.recipeFilter.country !== 'all' && r.country !== state.recipeFilter.country) return false;
+            if (state.recipeFilter.onlyVeg && !r.isVegetarian) return false;
+            if (state.recipeFilter.onlyQuick && r.prepTime > 25) return false;
+
+            const st = getCalorieStatus(r.caloriesPerServing);
+            if (state.recipeFilter.calorieBand === 'low' && st.color !== 'green') return false;
+            if (state.recipeFilter.calorieBand === 'medium' && st.color !== 'yellow') return false;
+            if (state.recipeFilter.calorieBand === 'high' && (st.color !== 'orange' && st.color !== 'red')) return false;
+
+            if (state.recipeFilter.onlyCookable && !checkRecipeFridgeMatch(r).isFullyCookable) return false;
+
+            if (q) {
+              const hay = normalizePersian([
+                r.names.fa, r.names.en, r.names.ar, r.names.de, r.names.fr,
+                r.country, r.category,
+                ...r.ingredients.map(i => i.name)
+              ].join(' '));
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+
+          // مرتب‌سازی
+          switch (state.recipeFilter.sort) {
+            case 'oldest': list.sort((a, b) => a.createdAt - b.createdAt); break;
+            case 'calAsc': list.sort((a, b) => a.caloriesPerServing - b.caloriesPerServing); break;
+            case 'calDesc': list.sort((a, b) => b.caloriesPerServing - a.caloriesPerServing); break;
+            case 'timeAsc': list.sort((a, b) => a.prepTime - b.prepTime); break;
+            case 'timeDesc': list.sort((a, b) => b.prepTime - a.prepTime); break;
+            default: list.sort((a, b) => b.createdAt - a.createdAt);
+          }
+
+          gridWrap.innerHTML = '';
+          if (list.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'state-box';
+            empty.style.gridColumn = '1 / -1';
+            empty.innerHTML = `<strong>نتیجه‌ای یافت نشد</strong><p class="text-muted">فیلترها یا عبارت جست‌وجو را تغییر دهید.</p>`;
+            const resetBtn = document.createElement('button');
+            resetBtn.type = 'button';
+            resetBtn.className = 'btn btn-secondary btn-sm';
+            resetBtn.textContent = 'پاک کردن فیلترها';
+            resetBtn.addEventListener('click', () => {
+              state.recipeFilter = { search: '', category: 'all', country: 'all', calorieBand: 'all', onlyCookable: false, onlyVeg: false, onlyQuick: false, sort: 'newest' };
+              renderRecipesPage(container);
+            });
+            empty.appendChild(resetBtn);
+            gridWrap.appendChild(empty);
+            return;
+          }
+
+          const favSet = new Set(state.userData.favorites || []);
+          list.slice(0, 60).forEach(recipe => {
+            const card = document.createElement('article');
+            card.className = 'card recipe-card';
+            const status = getCalorieStatus(recipe.caloriesPerServing);
+            const match = checkRecipeFridgeMatch(recipe);
+            const isFav = favSet.has(recipe.id);
+
+            card.innerHTML = `
+              <div class="recipe-art">${renderRecipeArtwork(recipe)}</div>
+              <div class="recipe-body">
+                <div class="flex-between">
+                  <span class="badge ${status.badgeClass}">${formatNum(recipe.caloriesPerServing)} ${t('kcal')}</span>
+                  <span class="badge badge-neutral">${recipe.country}</span>
+                </div>
+                <h3 style="font-size:1rem;">${recipe.names[state.lang] || recipe.names.fa}</h3>
+                <div class="recipe-meta">
+                  <span>${formatNum(recipe.prepTime)} ${t('minutes')}</span> •
+                  <span>${recipe.difficulty}</span> •
+                  <span>${formatNum(recipe.servings)} ${t('servings')}</span>
+                </div>
+                <div style="font-size:0.8rem; color:var(--secondary);">
+                  تطبیق با یخچال: <strong>${formatNum(match.ratio)}٪</strong> (${formatNum(match.available.length)} از ${formatNum(recipe.ingredients.length)} ماده)
+                </div>
+                <div class="recipe-actions">
+                  <button type="button" class="btn btn-primary btn-sm detail-btn" style="flex:1;">دستور پخت</button>
+                  <button type="button" class="btn btn-secondary btn-sm fav-btn" aria-label="علاقه‌مندی">${isFav ? 'حذف علاقه' : 'علاقه‌مندی'}</button>
+                </div>
+              </div>
+            `;
+
+            card.querySelector('.detail-btn').addEventListener('click', () => openRecipeDetailModal(recipe));
+            card.querySelector('.fav-btn').addEventListener('click', async () => {
+              await toggleFavorite(recipe.id);
+              applyAndRenderRecipes();
+            });
+            gridWrap.appendChild(card);
+          });
+        }
+
+        searchInput.addEventListener('input', (e) => { state.recipeFilter.search = e.target.value; applyAndRenderRecipes(); });
+        catSel.addEventListener('change', (e) => { state.recipeFilter.category = e.target.value; applyAndRenderRecipes(); });
+        countrySel.addEventListener('change', (e) => { state.recipeFilter.country = e.target.value; applyAndRenderRecipes(); });
+        filterCard.querySelector('#recCalSelect').addEventListener('change', (e) => { state.recipeFilter.calorieBand = e.target.value; applyAndRenderRecipes(); });
+        filterCard.querySelector('#recSortSelect').addEventListener('change', (e) => { state.recipeFilter.sort = e.target.value; applyAndRenderRecipes(); });
+        filterCard.querySelector('#chkCookable').addEventListener('change', (e) => { state.recipeFilter.onlyCookable = e.target.checked; applyAndRenderRecipes(); });
+        filterCard.querySelector('#chkVeg').addEventListener('change', (e) => { state.recipeFilter.onlyVeg = e.target.checked; applyAndRenderRecipes(); });
+        filterCard.querySelector('#chkQuick').addEventListener('change', (e) => { state.recipeFilter.onlyQuick = e.target.checked; applyAndRenderRecipes(); });
+
+        filterCard.querySelector('#addCustomRecipeBtn').addEventListener('click', () => openCustomRecipeModal(() => renderRecipesPage(container)));
+        filterCard.querySelector('#manageSampleRecipesBtn').addEventListener('click', () => {
+          confirmAction(
+            'مدیریت داده‌های نمونه',
+            'آیا می‌خواهید تمام دستورهای نمونه پیش‌فرض برنامه را از حساب خود حذف کنید؟ (دستورهای شخصی شما حفظ می‌شوند و هر زمان قابل بازگردانی هستند)',
+            async () => {
+              state.userData.hiddenSampleIds = state.recipes.map(r => r.id);
+              await saveCurrentUserData();
+              showToast('داده‌های نمونه از لیست شما حذف شدند.', 'warning');
+              renderRecipesPage(container);
+            }
+          );
+        });
+
+        container.appendChild(filterCard);
+        container.appendChild(gridWrap);
+        applyAndRenderRecipes();
+      }
+
+      async function toggleFavorite(recipeId) {
+        const favs = state.userData.favorites || [];
+        const idx = favs.indexOf(recipeId);
+        if (idx >= 0) {
+          favs.splice(idx, 1);
+          showToast('از علاقه‌مندی‌ها حذف شد.', 'info');
+        } else {
+          favs.unshift(recipeId);
+          showToast('به علاقه‌مندی‌ها اضافه شد.', 'success');
+        }
+        state.userData.favorites = favs;
+        await saveCurrentUserData();
+      }
+
+      function openRecipeDetailModal(recipe) {
+        // ثبت در تاریخچه غذاهای مشاهده‌شده
+        const recents = (state.userData.recentRecipes || []).filter(id => id !== recipe.id);
+        recents.unshift(recipe.id);
+        state.userData.recentRecipes = recents.slice(0, 12);
+        saveCurrentUserData();
+
+        const title = recipe.names[state.lang] || recipe.names.fa;
+        const status = getCalorieStatus(recipe.caloriesPerServing);
+        const match = checkRecipeFridgeMatch(recipe);
+        const alt = findLowerCalorieAlternative(recipe);
+
+        openModal(title, (body) => {
+          const topArt = document.createElement('div');
+          topArt.style.borderRadius = '12px';
+          topArt.style.overflow = 'hidden';
+          topArt.style.marginBottom = '12px';
+          topArt.innerHTML = renderRecipeArtwork(recipe);
+          body.appendChild(topArt);
+
+          const meta = document.createElement('div');
+          meta.className = 'flex-row mb-1';
+          meta.innerHTML = `
+            <span class="badge ${status.badgeClass}">${status.label}</span>
+            <span class="badge badge-neutral">${recipe.country}</span>
+            <span class="badge badge-neutral">${formatNum(recipe.prepTime)} ${t('minutes')}</span>
+            <span class="badge badge-neutral">${formatNum(recipe.servings)} ${t('servings')}</span>
+          `;
+          body.appendChild(meta);
+
+          // ارزش غذایی هر وعده
+          const nutBox = document.createElement('div');
+          nutBox.className = 'grid-4 mb-2';
+          nutBox.style.background = 'var(--surface-alt)';
+          nutBox.style.padding = '10px';
+          nutBox.style.borderRadius = '12px';
+          nutBox.innerHTML = `
+            <div><span class="text-muted">کالری هر وعده</span><div class="text-bold">${formatNum(recipe.caloriesPerServing)} ${t('kcal')}</div></div>
+            <div><span class="text-muted">${t('protein')}</span><div class="text-bold">${formatNum(recipe.nutritionPerServing.protein)} ${t('gram')}</div></div>
+            <div><span class="text-muted">${t('carbs')}</span><div class="text-bold">${formatNum(recipe.nutritionPerServing.carbs)} ${t('gram')}</div></div>
+            <div><span class="text-muted">${t('fat')} / ${t('fiber')}</span><div class="text-bold">${formatNum(recipe.nutritionPerServing.fat)} / ${formatNum(recipe.nutritionPerServing.fiber)} ${t('gram')}</div></div>
+          `;
+          body.appendChild(nutBox);
+
+          // پیشنهاد غذای جایگزین کم‌کالری‌تر
+          if (alt && (status.color === 'orange' || status.color === 'red')) {
+            const diff = recipe.caloriesPerServing - alt.caloriesPerServing;
+            const altBox = document.createElement('div');
+            altBox.className = 'banner-warning';
+            altBox.innerHTML = `
+              <div>
+                <strong>پیشنهاد جایگزین با کالری کمتر:</strong>
+                <p style="font-size:0.86rem; margin-top:4px;">«${alt.names[state.lang] || alt.names.fa}» با ${formatNum(alt.caloriesPerServing)} کیلوکالری در هر وعده (${formatNum(diff)} کیلوکالری کمتر).</p>
+              </div>
+            `;
+            body.appendChild(altBox);
+          }
+
+          // مواد اولیه و وضعیت موجودی در یخچال
+          const ingTitle = document.createElement('h3');
+          ingTitle.textContent = 'مواد اولیه و تطبیق با یخچال';
+          ingTitle.style.fontSize = '1rem';
+          ingTitle.style.marginBottom = '8px';
+          body.appendChild(ingTitle);
+
+          const ul = document.createElement('ul');
+          ul.style.listStyle = 'none';
+          ul.style.marginBottom = '14px';
+          recipe.ingredients.forEach(ing => {
+            const isAvail = match.available.some(a => a.name === ing.name);
+            const li = document.createElement('li');
+            li.className = 'flex-between';
+            li.style.padding = '6px 8px';
+            li.style.borderBottom = '1px solid var(--border)';
+            li.innerHTML = `
+              <span>${ing.name} — ${formatNum(ing.amount)} ${ing.unit}</span>
+              <span class="badge ${isAvail ? 'badge-green' : 'badge-red'}">${isAvail ? 'موجود در یخچال' : 'ناموجود'}</span>
+            `;
+            ul.appendChild(li);
+          });
+          body.appendChild(ul);
+
+          // دکمه افزودن مواد ناموجود به فهرست خرید
+          if (match.missing.length > 0) {
+            const addShopBtn = document.createElement('button');
+            addShopBtn.type = 'button';
+            addShopBtn.className = 'btn btn-accent btn-sm mb-2';
+            addShopBtn.textContent = `+ افزودن ${formatNum(match.missing.length)} ماده ناموجود به فهرست خرید`;
+            addShopBtn.addEventListener('click', async () => {
+              match.missing.forEach(m => {
+                state.userData.shoppingList.unshift({
+                  id: 'shp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                  name: m.name,
+                  amount: m.amount,
+                  unit: m.unit,
+                  category: recipe.category,
+                  bought: false
+                });
+              });
+              await saveCurrentUserData();
+              showToast('مواد ناموجود به فهرست خرید اضافه شدند.', 'success');
+            });
+            body.appendChild(addShopBtn);
+          }
+
+          // مراحل پخت
+          const stepsTitle = document.createElement('h3');
+          stepsTitle.textContent = 'مراحل پخت';
+          stepsTitle.style.fontSize = '1rem';
+          stepsTitle.style.marginBottom = '8px';
+          body.appendChild(stepsTitle);
+
+          const ol = document.createElement('ol');
+          ol.style.paddingInlineStart = '20px';
+          ol.style.marginBottom = '16px';
+          recipe.steps.forEach(st => {
+            const li = document.createElement('li');
+            li.textContent = st;
+            li.style.marginBottom = '6px';
+            ol.appendChild(li);
+          });
+          body.appendChild(ol);
+
+          // دکمه‌های عملیاتی پایین مدال
+          const actions = document.createElement('div');
+          actions.className = 'flex-row';
+
+          const logCalBtn = document.createElement('button');
+          logCalBtn.type = 'button';
+          logCalBtn.className = 'btn btn-primary btn-sm';
+          logCalBtn.textContent = 'ثبت ۱ وعده در کالری‌شمار';
+          logCalBtn.addEventListener('click', async () => {
+            state.userData.calorieLogs.unshift({
+              id: 'cal_' + Date.now(),
+              foodName: title,
+              servings: 1,
+              calories: recipe.caloriesPerServing,
+              protein: recipe.nutritionPerServing.protein,
+              carbs: recipe.nutritionPerServing.carbs,
+              fat: recipe.nutritionPerServing.fat,
+              fiber: recipe.nutritionPerServing.fiber,
+              dateKey: getTodayKey(),
+              createdAt: new Date().toISOString()
+            });
+            await saveCurrentUserData();
+            showToast('۱ وعده در کالری‌شمار امروز ثبت شد.', 'success');
+            closeModal();
+          });
+
+          const chefBtn = document.createElement('button');
+          chefBtn.type = 'button';
+          chefBtn.className = 'btn btn-secondary btn-sm';
+          chefBtn.textContent = 'پخت با راهنمای سرآشپز و تایمر';
+          chefBtn.addEventListener('click', () => {
+            state.chefSession.recipeId = recipe.id;
+            state.chefSession.stepIndex = 0;
+            closeModal();
+            navigateTo('chef');
+          });
+
+          actions.appendChild(logCalBtn);
+          actions.appendChild(chefBtn);
+          body.appendChild(actions);
+        });
+      }
+
+      function openCustomRecipeModal(onSaved) {
+        openModal('افزودن دستور غذای شخصی', (body) => {
+          const form = document.createElement('form');
+          form.innerHTML = `
+            <div class="form-group">
+              <label class="form-label" for="custRecName">نام غذا *</label>
+              <input type="text" id="custRecName" class="form-control" required maxlength="60" />
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="custRecCountry">کشور مبدأ</label>
+                <input type="text" id="custRecCountry" class="form-control" value="ایران" maxlength="30" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="custRecCat">دسته‌بندی</label>
+                <select id="custRecCat" class="form-control">
+                  <option value="غذاهای ایرانی">غذاهای ایرانی</option>
+                  <option value="صبحانه">صبحانه</option>
+                  <option value="ناهار">ناهار</option>
+                  <option value="شام">شام</option>
+                  <option value="غذاهای گیاهی">غذاهای گیاهی</option>
+                  <option value="دسر">دسر</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="form-group">
+                <label class="form-label" for="custRecTime">زمان (دقیقه)</label>
+                <input type="number" id="custRecTime" class="form-control" value="30" min="1" max="600" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="custRecServ">تعداد وعده</label>
+                <input type="number" id="custRecServ" class="form-control" value="2" min="1" max="20" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="custRecCal">کالری هر وعده</label>
+                <input type="number" id="custRecCal" class="form-control" value="380" min="10" max="5000" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="custRecIngs">مواد اولیه (با ویرگول جدا کنید) *</label>
+              <input type="text" id="custRecIngs" class="form-control" placeholder="مثلاً: برنج، سینه مرغ، زعفران" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="custRecSteps">مراحل پخت (هر مرحله در یک خط) *</label>
+              <textarea id="custRecSteps" class="form-control" rows="3" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">ذخیره دستور غذا</button>
+          `;
+
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = form.querySelector('#custRecName').value.trim();
+            const ingsRaw = form.querySelector('#custRecIngs').value.split(/[،,]/).map(s => s.trim()).filter(Boolean);
+            const stepsRaw = form.querySelector('#custRecSteps').value.split('\n').map(s => s.trim()).filter(Boolean);
+            if (!name || ingsRaw.length === 0 || stepsRaw.length === 0) {
+              showToast('لطفاً نام غذا، مواد اولیه و مراحل پخت را کامل وارد کنید.', 'error');
+              return;
+            }
+            const cal = Number(form.querySelector('#custRecCal').value) || 350;
+            const newRec = {
+              id: 'custom_' + Date.now(),
+              numericId: Date.now() % 100,
+              names: { fa: name, en: name, ar: name, de: name, fr: name },
+              country: form.querySelector('#custRecCountry').value.trim() || 'ایران',
+              category: form.querySelector('#custRecCat').value,
+              prepTime: Number(form.querySelector('#custRecTime').value) || 30,
+              difficulty: 'متوسط',
+              servings: Number(form.querySelector('#custRecServ').value) || 2,
+              isVegetarian: form.querySelector('#custRecCat').value === 'غذاهای گیاهی',
+              palette: ['#183D35', '#4F9D69', '#D6A85F'],
+              ingredients: ingsRaw.map(n => ({ name: n, amount: 100, unit: 'گرم', cal: Math.round(cal / ingsRaw.length), p: 5, c: 12, f: 3, fib: 2 })),
+              steps: stepsRaw,
+              totalCalories: cal * (Number(form.querySelector('#custRecServ').value) || 2),
+              caloriesPerServing: cal,
+              nutritionPerServing: { protein: Math.round(cal * 0.06), carbs: Math.round(cal * 0.12), fat: Math.round(cal * 0.03), fiber: 4 },
+              createdAt: Date.now()
+            };
+            state.userData.customRecipes.unshift(newRec);
+            await saveCurrentUserData();
+            showToast('دستور غذای جدید ثبت شد.', 'success');
+            closeModal();
+            if (onSaved) onSaved();
+          });
+          body.appendChild(form);
+        });
+      }
+
+      /* ==========================================================================
+         ۱۱. صفحه چهارم: یخچال من (My Fridge)
+         ========================================================================== */
+      function renderFridgePage(container) {
+        const fridge = state.userData.fridge || [];
+
+        // فرم افزودن ماده غذایی
+        const addCard = document.createElement('div');
+        addCard.className = 'card mb-2';
+        const defaultExp = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+
+        addCard.innerHTML = `
+          <h2 style="font-size:1.05rem; margin-bottom:10px;">افزودن ماده غذایی به یخچال</h2>
+          <form id="fridgeAddForm" class="grid-3">
+            <div>
+              <label class="form-label" for="frName">نام ماده غذایی *</label>
+              <input type="text" id="frName" class="form-control" placeholder="مثلاً: سینه مرغ، گوجه فرنگی" required maxlength="40" />
+            </div>
+            <div style="display:flex; gap:8px;">
+              <div style="flex:1;">
+                <label class="form-label" for="frAmount">مقدار *</label>
+                <input type="number" id="frAmount" class="form-control" value="500" min="0.1" step="0.1" required />
+              </div>
+              <div style="width:110px;">
+                <label class="form-label" for="frUnit">واحد</label>
+                <select id="frUnit" class="form-control">
+                  <option value="گرم">گرم</option>
+                  <option value="کیلوگرم">کیلوگرم</option>
+                  <option value="عدد">عدد</option>
+                  <option value="میلی‌لیتر">میلی‌لیتر</option>
+                  <option value="بسته">بسته</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="form-label" for="frCategory">دسته‌بندی</label>
+              <select id="frCategory" class="form-control">
+                <option value="سبزیجات و صیفی‌جات">سبزیجات و صیفی‌جات</option>
+                <option value="پروتئین و گوشت">پروتئین و گوشت</option>
+                <option value="لبنیات و تخم‌مرغ">لبنیات و تخم‌مرغ</option>
+                <option value="حبوبات و غلات">حبوبات و غلات</option>
+                <option value="میوه">میوه</option>
+                <option value="ادویه و چاشنی">ادویه و چاشنی</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="frExpiry">تاریخ انقضا (میلادی برای محاسبه دقیق) *</label>
+              <input type="date" id="frExpiry" class="form-control" value="${defaultExp}" required />
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button type="submit" class="btn btn-primary" style="width:100%;">+ ثبت در یخچال</button>
+            </div>
+          </form>
+        `;
+
+        addCard.querySelector('#fridgeAddForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const name = addCard.querySelector('#frName').value.trim();
+          const amount = Number(addCard.querySelector('#frAmount').value);
+          const unit = addCard.querySelector('#frUnit').value;
+          const category = addCard.querySelector('#frCategory').value;
+          const expiryDate = addCard.querySelector('#frExpiry').value;
+
+          if (!name || amount <= 0 || !expiryDate) {
+            showToast('لطفاً تمام فیلدهای ماده غذایی را معتبر وارد کنید.', 'error');
+            return;
+          }
+
+          state.userData.fridge.unshift({
+            id: 'fr_' + Date.now(),
+            name,
+            amount,
+            unit,
+            category,
+            expiryDate
+          });
+          await saveCurrentUserData();
+          showToast(`«${name}» به یخچال اضافه شد.`, 'success');
+          renderFridgePage(container);
+        });
+        container.appendChild(addCard);
+
+        // پیشنهاد غذا براساس مواد موجود
+        const cookable = getAllVisibleRecipes().filter(r => checkRecipeFridgeMatch(r).ratio >= 50);
+        if (cookable.length > 0) {
+          const sugCard = document.createElement('div');
+          sugCard.className = 'card mb-2';
+          sugCard.innerHTML = `<h3 style="font-size:1rem; margin-bottom:8px;">غذاهای پیشنهادی براساس مواد موجود در یخچال (${formatNum(cookable.length)} مورد)</h3>`;
+          const row = document.createElement('div');
+          row.className = 'flex-row';
+          cookable.slice(0, 6).forEach(r => {
+            const match = checkRecipeFridgeMatch(r);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-secondary btn-sm';
+            btn.textContent = `${r.names[state.lang] || r.names.fa} (${formatNum(match.ratio)}٪)`;
+            btn.addEventListener('click', () => openRecipeDetailModal(r));
+            row.appendChild(btn);
+          });
+          sugCard.appendChild(row);
+          container.appendChild(sugCard);
+        }
+
+        // لیست مواد موجود در یخچال
+        const listCard = document.createElement('div');
+        listCard.className = 'card';
+        listCard.innerHTML = `<h3 style="font-size:1rem; margin-bottom:12px;">موجودی فعلی یخچال (${formatNum(fridge.length)} قلم)</h3>`;
+
+        if (fridge.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'state-box';
+          empty.innerHTML = `<strong>یخچال شما خالی است</strong><p class="text-muted">مواد غذایی موجود در خانه را از فرم بالا اضافه کنید تا برنامه غذاهای مناسب پیشنهاد دهد و تاریخ انقضا را پایش کند.</p>`;
+          listCard.appendChild(empty);
+        } else {
+          const grid = document.createElement('div');
+          grid.className = 'grid-3';
+
+          fridge.forEach(item => {
+            const daysLeft = getDaysUntilExpiry(item.expiryDate);
+            let expBadge = `<span class="badge badge-green">${formatNum(daysLeft)} روز مانده</span>`;
+            if (daysLeft < 0) {
+              expBadge = `<span class="badge badge-red">منقضی شده (${formatNum(Math.abs(daysLeft))} روز پیش)</span>`;
+            } else if (daysLeft <= 3) {
+              expBadge = `<span class="badge badge-orange">نزدیک انقضا (${formatNum(daysLeft)} روز)</span>`;
+            }
+
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.style.background = 'var(--bg)';
+            card.innerHTML = `
+              <div class="flex-between mb-1">
+                <span class="badge badge-neutral">${item.category}</span>
+                ${expBadge}
+              </div>
+              <h4 style="font-size:1rem; margin-bottom:4px;"></h4>
+              <p class="text-muted mb-1">مقدار: ${formatNum(item.amount)} ${item.unit} • انقضا: ${formatDateDisplay(item.expiryDate)}</p>
+              <div class="flex-row">
+                <button type="button" class="btn btn-secondary btn-sm edit-fr-btn">ویرایش</button>
+                <button type="button" class="btn btn-danger btn-sm del-fr-btn">حذف</button>
+              </div>
+            `;
+            card.querySelector('h4').textContent = item.name;
+
+            card.querySelector('.edit-fr-btn').addEventListener('click', () => {
+              openModal('ویرایش ماده غذایی', (body) => {
+                const f = document.createElement('form');
+                f.innerHTML = `
+                  <div class="form-group"><label class="form-label">نام ماده غذایی</label><input type="text" id="edFrName" class="form-control" required /></div>
+                  <div class="form-group"><label class="form-label">مقدار (${item.unit})</label><input type="number" id="edFrAmt" class="form-control" step="0.1" min="0.1" required /></div>
+                  <div class="form-group"><label class="form-label">تاریخ انقضا</label><input type="date" id="edFrExp" class="form-control" required /></div>
+                  <button type="submit" class="btn btn-primary" style="width:100%;">ذخیره تغییرات</button>
+                `;
+                f.querySelector('#edFrName').value = item.name;
+                f.querySelector('#edFrAmt').value = item.amount;
+                f.querySelector('#edFrExp').value = item.expiryDate;
+                f.addEventListener('submit', async (ev) => {
+                  ev.preventDefault();
+                  item.name = f.querySelector('#edFrName').value.trim();
+                  item.amount = Number(f.querySelector('#edFrAmt').value);
+                  item.expiryDate = f.querySelector('#edFrExp').value;
+                  await saveCurrentUserData();
+                  showToast('اطلاعات ماده غذایی به‌روزرسانی شد.', 'success');
+                  closeModal();
+                  renderFridgePage(container);
+                });
+                body.appendChild(f);
+              });
+            });
+
+            card.querySelector('.del-fr-btn').addEventListener('click', () => {
+              confirmAction('حذف ماده غذایی', `آیا از حذف «${item.name}» از یخچال مطمئن هستید؟`, async () => {
+                state.userData.fridge = state.userData.fridge.filter(x => x.id !== item.id);
+                await saveCurrentUserData();
+                showToast('ماده غذایی حذف شد.', 'info');
+                renderFridgePage(container);
+              });
+            });
+
+            grid.appendChild(card);
+          });
+          listCard.appendChild(grid);
+        }
+        container.appendChild(listCard);
+      }
+
+      /* ==========================================================================
+         ۱۲. صفحه پنجم: کالری‌شمار هوشمند و پیشنهاد جایگزین (Calorie Counter)
+         ========================================================================== */
+      function renderCaloriePage(container) {
+        const allRecipes = getAllVisibleRecipes();
+        const todayTotal = getTodayCaloriesTotal();
+        const goal = state.userData.settings.dailyCalorieGoal || 2000;
+
+        const calcCard = document.createElement('div');
+        calcCard.className = 'card mb-2';
+        calcCard.innerHTML = `
+          <div class="flex-between mb-1">
+            <h2 style="font-size:1.05rem;">محاسبه‌گر هوشمند کالری و ارزش غذایی</h2>
+            <span class="badge badge-neutral">مجموع امروز: ${formatNum(todayTotal)} از ${formatNum(goal)} ${t('kcal')}</span>
+          </div>
+          <div class="grid-2 mt-1">
+            <div>
+              <label class="form-label" for="calFoodSearch">جست‌وجو و انتخاب غذا</label>
+              <input type="search" id="calFoodSearch" class="form-control mb-1" placeholder="نام غذا را بنویسید..." />
+              <select id="calRecipeSelect" class="form-control"></select>
+            </div>
+            <div>
+              <label class="form-label" for="calServingsInput">مقدار مصرف (تعداد وعده / سهم)</label>
+              <input type="number" id="calServingsInput" class="form-control" value="1" min="0.25" max="10" step="0.25" />
+              <p class="text-muted mt-1">توضیح: رنگ‌بندی کالری صرفاً نشان‌دهنده سطح انرژی وعده است و به معنی خوب یا بد بودن غذا نیست.</p>
+            </div>
+          </div>
+          <div id="calLiveResult" class="mt-2"></div>
+        `;
+
+        const searchEl = calcCard.querySelector('#calFoodSearch');
+        const selEl = calcCard.querySelector('#calRecipeSelect');
+        const servEl = calcCard.querySelector('#calServingsInput');
+        const resEl = calcCard.querySelector('#calLiveResult');
+
+        function populateSelect(filterText) {
+          const q = normalizePersian(filterText);
+          const filtered = q
+            ? allRecipes.filter(r => normalizePersian(r.names.fa + ' ' + r.names.en).includes(q))
+            : allRecipes;
+          selEl.innerHTML = '';
+          filtered.slice(0, 80).forEach(r => {
+            const opt = document.createElement('option');
+            opt.value = r.id;
+            opt.textContent = `${r.names[state.lang] || r.names.fa} (${formatNum(r.caloriesPerServing)} ${t('kcal')}/وعده)`;
+            selEl.appendChild(opt);
+          });
+          updateLiveCalculation();
+        }
+
+        function updateLiveCalculation() {
+          const rec = allRecipes.find(r => r.id === selEl.value);
+          if (!rec) {
+            resEl.innerHTML = `<p class="text-muted">غذایی برای محاسبه یافت نشد.</p>`;
+            return;
+          }
+          const mult = Math.max(0.1, Number(servEl.value) || 1);
+          const totalCal = Math.round(rec.caloriesPerServing * mult);
+          const p = Math.round(rec.nutritionPerServing.protein * mult * 10) / 10;
+          const c = Math.round(rec.nutritionPerServing.carbs * mult * 10) / 10;
+          const f = Math.round(rec.nutritionPerServing.fat * mult * 10) / 10;
+          const fib = Math.round(rec.nutritionPerServing.fiber * mult * 10) / 10;
+
+          const status = getCalorieStatus(totalCal);
+          const alt = findLowerCalorieAlternative(rec);
+
+          resEl.innerHTML = `
+            <div style="background:var(--surface-alt); padding:14px; border-radius:14px;">
+              <div class="flex-between mb-1">
+                <strong>${rec.names[state.lang] || rec.names.fa} (${formatNum(mult)} وعده)</strong>
+                <span class="badge ${status.badgeClass}">${status.label}</span>
+              </div>
+              <div class="grid-4 mb-2">
+                <div class="card" style="padding:10px;"><span class="text-muted">کالری کل</span><div style="font-size:1.15rem; font-weight:bold;">${formatNum(totalCal)} ${t('kcal')}</div></div>
+                <div class="card" style="padding:10px;"><span class="text-muted">${t('protein')}</span><div style="font-size:1.15rem; font-weight:bold;">${formatNum(p)} ${t('gram')}</div></div>
+                <div class="card" style="padding:10px;"><span class="text-muted">${t('carbs')}</span><div style="font-size:1.15rem; font-weight:bold;">${formatNum(c)} ${t('gram')}</div></div>
+                <div class="card" style="padding:10px;"><span class="text-muted">${t('fat')} / ${t('fiber')}</span><div style="font-size:1.15rem; font-weight:bold;">${formatNum(f)} / ${formatNum(fib)} ${t('gram')}</div></div>
+              </div>
+              <div id="altSuggestionSlot"></div>
+              <button type="button" id="saveCalLogBtn" class="btn btn-primary">+ ثبت در تاریخچه مصرف امروز</button>
+            </div>
+          `;
+
+          if (alt && (status.color === 'orange' || status.color === 'red')) {
+            const altCal = Math.round(alt.caloriesPerServing * mult);
+            const diff = totalCal - altCal;
+            if (diff > 0) {
+              const slot = resEl.querySelector('#altSuggestionSlot');
+              slot.innerHTML = `
+                <div class="banner-warning">
+                  <div>
+                    <strong>پیشنهاد جایگزین کم‌کالری‌تر:</strong>
+                    <span>«${alt.names[state.lang] || alt.names.fa}» در همین مقدار مصرف برابر با <strong>${formatNum(altCal)}</strong> کیلوکالری است (<strong>${formatNum(diff)} کیلوکالری کمتر</strong>).</span>
+                    <button type="button" id="switchToAltBtn" class="btn btn-secondary btn-sm mt-1">انتخاب این جایگزین</button>
+                  </div>
+                </div>
+              `;
+              slot.querySelector('#switchToAltBtn').addEventListener('click', () => {
+                selEl.value = alt.id;
+                updateLiveCalculation();
+              });
+            }
+          }
+
+          resEl.querySelector('#saveCalLogBtn').addEventListener('click', async () => {
+            state.userData.calorieLogs.unshift({
+              id: 'cal_' + Date.now(),
+              foodName: rec.names[state.lang] || rec.names.fa,
+              servings: mult,
+              calories: totalCal,
+              protein: p,
+              carbs: c,
+              fat: f,
+              fiber: fib,
+              dateKey: getTodayKey(),
+              createdAt: new Date().toISOString()
+            });
+            await saveCurrentUserData();
+            showToast('وعده در تاریخچه کالری ثبت شد.', 'success');
+            renderCaloriePage(container);
+          });
+        }
+
+        searchEl.addEventListener('input', (e) => populateSelect(e.target.value));
+        selEl.addEventListener('change', updateLiveCalculation);
+        servEl.addEventListener('input', updateLiveCalculation);
+        container.appendChild(calcCard);
+        populateSelect('');
+
+        // تاریخچه مصرف ثبت‌شده
+        const logs = state.userData.calorieLogs || [];
+        const histCard = document.createElement('div');
+        histCard.className = 'card';
+        histCard.innerHTML = `<h3 style="font-size:1rem; margin-bottom:10px;">تاریخچه مصرف ثبت‌شده (${formatNum(logs.length)} رکورد)</h3>`;
+
+        if (logs.length === 0) {
+          histCard.innerHTML += `<div class="state-box"><strong>هنوز وعده‌ای ثبت نشده است</strong><p class="text-muted">غذای مصرفی خود را از بخش بالا انتخاب و ثبت کنید.</p></div>`;
+        } else {
+          logs.slice(0, 30).forEach(log => {
+            const row = document.createElement('div');
+            row.className = 'flex-between';
+            row.style.padding = '10px 0';
+            row.style.borderBottom = '1px solid var(--border)';
+            const status = getCalorieStatus(log.calories);
+
+            const info = document.createElement('div');
+            info.innerHTML = `
+              <div class="text-bold"></div>
+              <div class="text-muted">${formatDateDisplay(log.createdAt)} • ${formatNum(log.servings)} وعده • پروتئین ${formatNum(log.protein)}g • کربوهیدرات ${formatNum(log.carbs)}g</div>
+            `;
+            info.querySelector('.text-bold').textContent = log.foodName;
+
+            const right = document.createElement('div');
+            right.className = 'flex-row';
+            right.innerHTML = `<span class="badge ${status.badgeClass}">${formatNum(log.calories)} ${t('kcal')}</span>`;
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'icon-btn';
+            delBtn.setAttribute('aria-label', 'حذف رکورد کالری');
+            delBtn.innerHTML = ICONS.trash;
+            delBtn.addEventListener('click', () => {
+              confirmAction('حذف رکورد مصرف', `آیا از حذف «${log.foodName}» از تاریخچه کالری مطمئن هستید؟`, async () => {
+                state.userData.calorieLogs = state.userData.calorieLogs.filter(x => x.id !== log.id);
+                await saveCurrentUserData();
+                showToast('رکورد حذف شد.', 'info');
+                renderCaloriePage(container);
+              });
+            });
+            right.appendChild(delBtn);
+
+            row.appendChild(info);
+            row.appendChild(right);
+            histCard.appendChild(row);
+          });
+        }
+        container.appendChild(histCard);
+      }
+
+      /* ==========================================================================
+         ۱۳. صفحه ششم: فهرست خرید (Shopping List)
+         ========================================================================== */
+      function renderShoppingPage(container) {
+        const list = state.userData.shoppingList || [];
+
+        const topCard = document.createElement('div');
+        topCard.className = 'card mb-2';
+        topCard.innerHTML = `
+          <div class="flex-between mb-1">
+            <h2 style="font-size:1.05rem;">مدیریت فهرست خرید</h2>
+            <button type="button" id="genMissingShopBtn" class="btn btn-accent btn-sm">ساخت خودکار از کسری یخچال</button>
+          </div>
+          <form id="shopAddForm" class="grid-3 mt-1">
+            <div>
+              <label class="form-label" for="shpName">نام محصول *</label>
+              <input type="text" id="shpName" class="form-control" placeholder="مثلاً: برنج، روغن زیتون" required maxlength="40" />
+            </div>
+            <div style="display:flex; gap:8px;">
+              <div style="flex:1;">
+                <label class="form-label" for="shpAmt">مقدار</label>
+                <input type="number" id="shpAmt" class="form-control" value="1" min="0.1" step="0.1" required />
+              </div>
+              <div style="width:110px;">
+                <label class="form-label" for="shpUnit">واحد</label>
+                <select id="shpUnit" class="form-control">
+                  <option value="عدد">عدد</option>
+                  <option value="گرم">گرم</option>
+                  <option value="کیلوگرم">کیلوگرم</option>
+                  <option value="بسته">بسته</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:flex-end;">
+              <div style="flex:1;">
+                <label class="form-label" for="shpCat">دسته‌بندی</label>
+                <select id="shpCat" class="form-control">
+                  <option value="سبزیجات">سبزیجات</option>
+                  <option value="پروتئین">پروتئین</option>
+                  <option value="لبنیات">لبنیات</option>
+                  <option value="خواربار">خواربار</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">+ افزودن</button>
+            </div>
+          </form>
+        `;
+
+        topCard.querySelector('#shopAddForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const name = topCard.querySelector('#shpName').value.trim();
+          const amount = Number(topCard.querySelector('#shpAmt').value) || 1;
+          const unit = topCard.querySelector('#shpUnit').value;
+          const category = topCard.querySelector('#shpCat').value;
+          if (!name) return;
+
+          state.userData.shoppingList.unshift({
+            id: 'shp_' + Date.now(),
+            name,
+            amount,
+            unit,
+            category,
+            bought: false
+          });
+          await saveCurrentUserData();
+          showToast('محصول به فهرست خرید اضافه شد.', 'success');
+          renderShoppingPage(container);
+        });
+
+        topCard.querySelector('#genMissingShopBtn').addEventListener('click', async () => {
+          const favIds = state.userData.favorites || [];
+          const sourceRecipes = favIds.length > 0
+            ? getAllVisibleRecipes().filter(r => favIds.includes(r.id))
+            : getAllVisibleRecipes().slice(0, 3);
+
+          let addedCount = 0;
+          const existingNames = new Set(state.userData.shoppingList.map(i => normalizePersian(i.name)));
+
+          sourceRecipes.forEach(r => {
+            const match = checkRecipeFridgeMatch(r);
+            match.missing.forEach(m => {
+              if (!existingNames.has(normalizePersian(m.name))) {
+                existingNames.add(normalizePersian(m.name));
+                state.userData.shoppingList.unshift({
+                  id: 'shp_' + Date.now() + '_' + addedCount,
+                  name: m.name,
+                  amount: m.amount,
+                  unit: m.unit,
+                  category: r.category,
+                  bought: false
+                });
+                addedCount++;
+              }
+            });
+          });
+
+          await saveCurrentUserData();
+          showToast(addedCount > 0 ? `${formatNum(addedCount)} قلم کالای کسری به فهرست خرید اضافه شد.` : 'تمام مواد موردنیاز در فهرست یا یخچال موجود است.', 'info');
+          renderShoppingPage(container);
+        });
+
+        container.appendChild(topCard);
+
+        const listCard = document.createElement('div');
+        listCard.className = 'card';
+        listCard.innerHTML = `
+          <div class="flex-between mb-1">
+            <h3 style="font-size:1rem;">اقلام فهرست خرید (${formatNum(list.length)})</h3>
+            ${list.some(i => i.bought) ? '<button type="button" id="clearBoughtBtn" class="btn btn-secondary btn-sm">حذف خریداری‌شده‌ها</button>' : ''}
+          </div>
+        `;
+
+        if (list.some(i => i.bought)) {
+          listCard.querySelector('#clearBoughtBtn').addEventListener('click', () => {
+            confirmAction('حذف اقلام خریداری‌شده', 'آیا اقلام علامت‌گذاری‌شده حذف شوند؟', async () => {
+              state.userData.shoppingList = state.userData.shoppingList.filter(i => !i.bought);
+              await saveCurrentUserData();
+              renderShoppingPage(container);
+            });
+          });
+        }
+
+        if (list.length === 0) {
+          listCard.innerHTML += `<div class="state-box"><strong>فهرست خرید خالی است</strong><p class="text-muted">محصولات موردنیاز را اضافه کنید یا از دستورهای غذایی به‌صورت خودکار بسازید.</p></div>`;
+        } else {
+          list.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'flex-between';
+            row.style.padding = '10px 0';
+            row.style.borderBottom = '1px solid var(--border)';
+
+            const left = document.createElement('label');
+            left.style.display = 'flex';
+            left.style.alignItems = 'center';
+            left.style.gap = '10px';
+            left.style.cursor = 'pointer';
+
+            const chk = document.createElement('input');
+            chk.type = 'checkbox';
+            chk.checked = Boolean(item.bought);
+            chk.style.width = '20px';
+            chk.style.height = '20px';
+            chk.addEventListener('change', async () => {
+              item.bought = chk.checked;
+              await saveCurrentUserData();
+              renderShoppingPage(container);
+            });
+
+            const txt = document.createElement('span');
+            txt.textContent = `${item.name} (${formatNum(item.amount)} ${item.unit}) — ${item.category}`;
+            if (item.bought) {
+              txt.style.textDecoration = 'line-through';
+              txt.style.opacity = '0.6';
+            }
+
+            left.appendChild(chk);
+            left.appendChild(txt);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'icon-btn';
+            delBtn.setAttribute('aria-label', 'حذف محصول');
+            delBtn.innerHTML = ICONS.trash;
+            delBtn.addEventListener('click', () => {
+              confirmAction('حذف از فهرست خرید', `آیا «${item.name}» حذف شود؟`, async () => {
+                state.userData.shoppingList = state.userData.shoppingList.filter(x => x.id !== item.id);
+                await saveCurrentUserData();
+                renderShoppingPage(container);
+              });
+            });
+
+            row.appendChild(left);
+            row.appendChild(delBtn);
+            listCard.appendChild(row);
+          });
+        }
+        container.appendChild(listCard);
+      }
+
+      /* ==========================================================================
+         ۱۴. صفحه هفتم: تشخیص مواد غذایی از دوربین یا تصویر (Food Recognition)
+         ========================================================================== */
+      function renderRecognitionPage(container) {
+        let detectedItems = [];
+
+        const card = document.createElement('div');
+        card.className = 'card mb-2';
+        card.innerHTML = `
+          <h2 style="font-size:1.05rem; margin-bottom:6px;">تشخیص مواد غذایی با دوربین یا تصویر گالری</h2>
+          <p class="text-muted mb-2">این بخش به‌صورت کاملاً آفلاین با تحلیل طیف رنگی پیکسل‌های تصویر، مواد غذایی احتمالی را پیشنهاد می‌دهد و امکان اصلاح دستی و انتقال مستقیم به یخچال را فراهم می‌کند.</p>
+          <div class="flex-row mb-2">
+            <button type="button" id="openCamBtn" class="btn btn-primary btn-sm">باز کردن دوربین دستگاه</button>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              انتخاب تصویر از گالری
+              <input type="file" id="galleryFileInput" accept="image/*" class="sr-only" />
+            </label>
+          </div>
+          <div id="camArea" class="hidden mb-2">
+            <video id="camVideo" autoplay playsinline style="width:100%; max-height:280px; border-radius:12px; background:#000;"></video>
+            <div class="flex-row mt-1">
+              <button type="button" id="captureSnapBtn" class="btn btn-accent btn-sm">ثبت عکس و تحلیل</button>
+              <button type="button" id="stopCamBtn" class="btn btn-secondary btn-sm">بستن دوربین</button>
+            </div>
+          </div>
+          <canvas id="analysisCanvas" class="hidden" width="160" height="160"></canvas>
+          <div id="previewImgWrap" class="mb-2"></div>
+          <div id="recognitionResults"></div>
+        `;
+
+        const videoEl = card.querySelector('#camVideo');
+        const camArea = card.querySelector('#camArea');
+        const canvas = card.querySelector('#analysisCanvas');
+        const ctx = canvas.getContext('2d');
+        const previewWrap = card.querySelector('#previewImgWrap');
+        const resultsWrap = card.querySelector('#recognitionResults');
+        let mediaStream = null;
+
+        function stopStream() {
+          if (mediaStream) {
+            mediaStream.getTracks().forEach(tr => tr.stop());
+            mediaStream = null;
+          }
+          camArea.classList.add('hidden');
+        }
+
+        function analyzeImageSource(imgSource, w, h) {
+          ctx.drawImage(imgSource, 0, 0, 160, 160);
+          const data = ctx.getImageData(0, 0, 160, 160).data;
+          let redScore = 0, greenScore = 0, yellowScore = 0, whiteScore = 0;
+
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            if (r > 140 && g < 95 && b < 95) redScore++;
+            else if (g > 110 && g > r * 1.1 && g > b * 1.1) greenScore++;
+            else if (r > 160 && g > 140 && b < 90) yellowScore++;
+            else if (r > 200 && g > 200 && b > 190) whiteScore++;
+          }
+
+          const suggestions = [];
+          if (redScore > 800) suggestions.push({ name: 'گوجه فرنگی', amount: 300, unit: 'گرم', category: 'سبزیجات و صیفی‌جات' });
+          if (greenScore > 800) suggestions.push({ name: 'سبزیجات تازه / خیار', amount: 250, unit: 'گرم', category: 'سبزیجات و صیفی‌جات' });
+          if (yellowScore > 800) suggestions.push({ name: 'سیب زمینی / موز', amount: 400, unit: 'گرم', category: 'سبزیجات و صیفی‌جات' });
+          if (whiteScore > 1200) suggestions.push({ name: 'تخم مرغ / لبنیات', amount: 4, unit: 'عدد', category: 'لبنیات و تخم‌مرغ' });
+
+          if (suggestions.length === 0) {
+            suggestions.push({ name: 'ماده غذایی تازه', amount: 200, unit: 'گرم', category: 'سبزیجات و صیفی‌جات' });
+          }
+
+          detectedItems = suggestions;
+          renderDetectedList();
+        }
+
+        function renderDetectedList() {
+          resultsWrap.innerHTML = `<h3 style="font-size:0.98rem; margin-bottom:8px;">نتایج تحلیل تصویر (قابل ویرایش دستی پیش از ثبت)</h3>`;
+          detectedItems.forEach((item, idx) => {
+            const row = document.createElement('div');
+            row.className = 'flex-row mb-1';
+            row.style.background = 'var(--surface-alt)';
+            row.style.padding = '8px';
+            row.style.borderRadius = '10px';
+
+            const nameInp = document.createElement('input');
+            nameInp.type = 'text';
+            nameInp.className = 'form-control';
+            nameInp.style.flex = '2';
+            nameInp.value = item.name;
+            nameInp.addEventListener('input', (e) => { detectedItems[idx].name = e.target.value; });
+
+            const amtInp = document.createElement('input');
+            amtInp.type = 'number';
+            amtInp.className = 'form-control';
+            amtInp.style.width = '90px';
+            amtInp.value = item.amount;
+            amtInp.addEventListener('input', (e) => { detectedItems[idx].amount = Number(e.target.value) || 1; });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'icon-btn';
+            delBtn.setAttribute('aria-label', 'حذف مورد شناسایی‌شده');
+            delBtn.innerHTML = ICONS.trash;
+            delBtn.addEventListener('click', () => {
+              detectedItems.splice(idx, 1);
+              renderDetectedList();
+            });
+
+            row.appendChild(nameInp);
+            row.appendChild(amtInp);
+            row.appendChild(delBtn);
+            resultsWrap.appendChild(row);
+          });
+
+          if (detectedItems.length > 0) {
+            const addAllBtn = document.createElement('button');
+            addAllBtn.type = 'button';
+            addAllBtn.className = 'btn btn-primary mt-1';
+            addAllBtn.textContent = '+ افزودن موارد تأییدشده به یخچال من';
+            addAllBtn.addEventListener('click', async () => {
+              const exp = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+              detectedItems.forEach(d => {
+                if (d.name.trim()) {
+                  state.userData.fridge.unshift({
+                    id: 'fr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                    name: d.name.trim(),
+                    amount: d.amount,
+                    unit: d.unit,
+                    category: d.category,
+                    expiryDate: exp
+                  });
+                }
+              });
+              await saveCurrentUserData();
+              showToast('مواد شناسایی‌شده با موفقیت به یخچال اضافه شدند.', 'success');
+              navigateTo('fridge');
+            });
+            resultsWrap.appendChild(addAllBtn);
+          }
+        }
+
+        card.querySelector('#openCamBtn').addEventListener('click', async () => {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast('مرورگر یا دستگاه شما دسترسی به دوربین را پشتیبانی نمی‌کند. از گالری استفاده کنید.', 'warning');
+            return;
+          }
+          try {
+            mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            videoEl.srcObject = mediaStream;
+            camArea.classList.remove('hidden');
+          } catch (err) {
+            showToast('امکان دسترسی به دوربین وجود ندارد. مجوز دوربین را بررسی کنید یا تصویر از گالری انتخاب کنید.', 'error');
+          }
+        });
+
+        card.querySelector('#stopCamBtn').addEventListener('click', stopStream);
+
+        card.querySelector('#captureSnapBtn').addEventListener('click', () => {
+          if (!videoEl.videoWidth) return;
+          analyzeImageSource(videoEl, videoEl.videoWidth, videoEl.videoHeight);
+          stopStream();
+          showToast('تصویر دوربین تحلیل شد.', 'success');
+        });
+
+        card.querySelector('#galleryFileInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              previewWrap.innerHTML = '';
+              img.style.maxWidth = '100%';
+              img.style.maxHeight = '220px';
+              img.style.borderRadius = '12px';
+              previewWrap.appendChild(img);
+              analyzeImageSource(img, img.width, img.height);
+              showToast('تصویر انتخابی تحلیل شد.', 'success');
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        container.appendChild(card);
+      }
+
+      /* ==========================================================================
+         ۱۵. صفحه هشتم: راهنمای آشپزی با ۴ شخصیت و تایمر واقعی (Chef Guide)
+         ========================================================================== */
+      function renderChefGuidePage(container) {
+        const allRecipes = getAllVisibleRecipes();
+        if (!state.chefSession.recipeId && allRecipes.length > 0) {
+          state.chefSession.recipeId = allRecipes[0].id;
+        }
+        const recipe = allRecipes.find(r => r.id === state.chefSession.recipeId) || allRecipes[0];
+
+        const personas = {
+          strict: {
+            name: 'سرآشپز جدی و دقیق',
+            tone: 'دقت در زمان‌بندی، اندازه‌گیری دقیق مواد اولیه و رعایت دمای پخت رمز موفقیت در این مرحله است:'
+          },
+          kind: {
+            name: 'سرآشپز مهربان و دوستانه',
+            tone: 'عالی پیش می‌روید! با آرامش و لذت این مرحله را انجام دهید:'
+          },
+          grandma: {
+            name: 'مادربزرگ با تجربه غذاهای سنتی',
+            tone: 'عزیزم، در آشپزی سنتی صبر و شعله ملایم طعم غذا را جا می‌اندازد. یادت باشد:'
+          },
+          calm: {
+            name: 'سرآشپز آرام و صبور',
+            tone: 'نفس عمیق بکشید، هیچ عجله‌ای نیست. قدم بعدی بسیار ساده است:'
+          }
+        };
+
+        const topCard = document.createElement('div');
+        topCard.className = 'card mb-2';
+        topCard.innerHTML = `
+          <div class="grid-2">
+            <div>
+              <label class="form-label" for="chefRecipeSelect">انتخاب دستور غذا</label>
+              <select id="chefRecipeSelect" class="form-control"></select>
+            </div>
+            <div>
+              <label class="form-label" for="chefPersonaSelect">انتخاب شخصیت راهنمای آشپزی</label>
+              <select id="chefPersonaSelect" class="form-control">
+                <option value="kind">سرآشپز مهربان و دوستانه</option>
+                <option value="strict">سرآشپز جدی و دقیق</option>
+                <option value="grandma">مادربزرگ (غذاهای سنتی ملل)</option>
+                <option value="calm">سرآشپز آرام و صبور</option>
+              </select>
+            </div>
+          </div>
+        `;
+
+        const recSel = topCard.querySelector('#chefRecipeSelect');
+        allRecipes.slice(0, 60).forEach(r => {
+          const opt = document.createElement('option');
+          opt.value = r.id;
+          opt.textContent = r.names[state.lang] || r.names.fa;
+          recSel.appendChild(opt);
+        });
+        recSel.value = recipe.id;
+        const perSel = topCard.querySelector('#chefPersonaSelect');
+        perSel.value = state.chefSession.persona;
+
+        recSel.addEventListener('change', (e) => {
+          state.chefSession.recipeId = e.target.value;
+          state.chefSession.stepIndex = 0;
+          renderChefGuidePage(container);
+        });
+        perSel.addEventListener('change', (e) => {
+          state.chefSession.persona = e.target.value;
+          renderChefGuidePage(container);
+        });
+        container.appendChild(topCard);
+
+        // کارت مرحله فعلی پخت
+        const stepIdx = Math.min(state.chefSession.stepIndex, recipe.steps.length - 1);
+        const currentPersona = personas[state.chefSession.persona] || personas.kind;
+
+        const stepCard = document.createElement('div');
+        stepCard.className = 'card mb-2';
+        stepCard.innerHTML = `
+          <div class="flex-between mb-1">
+            <span class="badge badge-neutral">${currentPersona.name}</span>
+            <span class="badge badge-green">مرحله ${formatNum(stepIdx + 1)} از ${formatNum(recipe.steps.length)}</span>
+          </div>
+          <p class="text-muted mb-1">${currentPersona.tone}</p>
+          <div style="background:var(--surface-alt); padding:18px; border-radius:14px; font-size:1.05rem; margin:12px 0;">
+            ${recipe.steps[stepIdx]}
+          </div>
+          <div class="flex-between">
+            <button type="button" id="prevStepBtn" class="btn btn-secondary" ${stepIdx === 0 ? 'disabled style="opacity:0.5;"' : ''}>مرحله قبل</button>
+            <button type="button" id="nextStepBtn" class="btn btn-primary">${stepIdx === recipe.steps.length - 1 ? 'پایان پخت غذا' : 'مرحله بعد'}</button>
+          </div>
+        `;
+
+        stepCard.querySelector('#prevStepBtn').addEventListener('click', () => {
+          if (state.chefSession.stepIndex > 0) {
+            state.chefSession.stepIndex--;
+            renderChefGuidePage(container);
+          }
+        });
+
+        stepCard.querySelector('#nextStepBtn').addEventListener('click', () => {
+          if (state.chefSession.stepIndex < recipe.steps.length - 1) {
+            state.chefSession.stepIndex++;
+            renderChefGuidePage(container);
+          } else {
+            showToast('تبریک! تمام مراحل پخت این غذا تکمیل شد.', 'success');
+          }
+        });
+        container.appendChild(stepCard);
+
+        // کارت تایمر واقعی آشپزی
+        const timerCard = document.createElement('div');
+        timerCard.className = 'card';
+        const mins = Math.floor(state.timer.secondsLeft / 60);
+        const secs = state.timer.secondsLeft % 60;
+        const formattedClock = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+        timerCard.innerHTML = `
+          <h3 style="font-size:1rem; margin-bottom:8px;">تایمر مراحل آشپزی</h3>
+          <div style="font-size:2rem; font-weight:bold; text-align:center; padding:12px; background:var(--bg); border-radius:12px; margin-bottom:12px;" id="timerDisplay">${formattedClock}</div>
+          <div class="flex-row mb-1" style="justify-content:center;">
+            <button type="button" class="btn btn-secondary btn-sm preset-timer" data-min="3">۳ دقیقه</button>
+            <button type="button" class="btn btn-secondary btn-sm preset-timer" data-min="5">۵ دقیقه</button>
+            <button type="button" class="btn btn-secondary btn-sm preset-timer" data-min="10">۱۰ دقیقه</button>
+            <button type="button" class="btn btn-secondary btn-sm preset-timer" data-min="20">۲۰ دقیقه</button>
+          </div>
+          <div class="flex-row" style="justify-content:center;">
+            <button type="button" id="startTimerBtn" class="btn btn-primary btn-sm">${state.timer.running ? 'در حال شمارش...' : 'شروع تایمر'}</button>
+            <button type="button" id="pauseTimerBtn" class="btn btn-secondary btn-sm">توقف</button>
+            <button type="button" id="resetTimerBtn" class="btn btn-danger btn-sm">بازنشانی</button>
+          </div>
+        `;
+
+        timerCard.querySelectorAll('.preset-timer').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const m = Number(btn.getAttribute('data-min'));
+            stopTimerInterval();
+            state.timer.secondsLeft = m * 60;
+            state.timer.totalSeconds = m * 60;
+            renderChefGuidePage(container);
+          });
+        });
+
+        timerCard.querySelector('#startTimerBtn').addEventListener('click', () => {
+          if (state.timer.secondsLeft <= 0) {
+            state.timer.secondsLeft = 300;
+          }
+          if (state.timer.running) return;
+          state.timer.running = true;
+          state.timer.intervalId = setInterval(() => {
+            state.timer.secondsLeft--;
+            const disp = document.getElementById('timerDisplay');
+            if (disp) {
+              const mm = Math.floor(Math.max(0, state.timer.secondsLeft) / 60);
+              const ss = Math.max(0, state.timer.secondsLeft) % 60;
+              disp.textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+            }
+            if (state.timer.secondsLeft <= 0) {
+              stopTimerInterval();
+              playBeepSound();
+              showToast('زمان تایمر آشپزی به پایان رسید!', 'warning');
+              if (state.activePage === 'chef') renderChefGuidePage(container);
+            }
+          }, 1000);
+          renderChefGuidePage(container);
+        });
+
+        timerCard.querySelector('#pauseTimerBtn').addEventListener('click', () => {
+          stopTimerInterval();
+          renderChefGuidePage(container);
+        });
+
+        timerCard.querySelector('#resetTimerBtn').addEventListener('click', () => {
+          stopTimerInterval();
+          state.timer.secondsLeft = 0;
+          renderChefGuidePage(container);
+        });
+
+        container.appendChild(timerCard);
+      }
+
+      function stopTimerInterval() {
+        if (state.timer.intervalId) {
+          clearInterval(state.timer.intervalId);
+          state.timer.intervalId = null;
+        }
+        state.timer.running = false;
+      }
+
+      function playBeepSound() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          osc.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.4);
+        } catch (e) {}
+      }
+
+      /* ==========================================================================
+         ۱۶. صفحه نهم: علاقه‌مندی‌ها (Favorites)
+         ========================================================================== */
+      function renderFavoritesPage(container) {
+        const favIds = state.userData.favorites || [];
+        const allRecipes = getAllVisibleRecipes();
+        const favRecipes = favIds.map(id => allRecipes.find(r => r.id === id)).filter(Boolean);
+
+        const topCard = document.createElement('div');
+        topCard.className = 'card mb-2';
+        topCard.innerHTML = `
+          <div class="flex-between mb-1">
+            <h2 style="font-size:1.05rem;">غذاهای موردعلاقه شما (${formatNum(favRecipes.length)})</h2>
+          </div>
+          <label class="form-label" for="favSearchInput">جست‌وجو در علاقه‌مندی‌ها</label>
+          <input type="search" id="favSearchInput" class="form-control" placeholder="جست‌وجوی نام غذا..." />
+        `;
+        container.appendChild(topCard);
+
+        const grid = document.createElement('div');
+        grid.className = 'grid-3';
+
+        function drawFavs(query) {
+          const q = normalizePersian(query);
+          const filtered = q
+            ? favRecipes.filter(r => normalizePersian(r.names.fa + ' ' + r.names.en).includes(q))
+            : favRecipes;
+
+          grid.innerHTML = '';
+          if (filtered.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'state-box';
+            empty.style.gridColumn = '1 / -1';
+            empty.innerHTML = `<strong>لیست علاقه‌مندی‌ها خالی است</strong><p class="text-muted">از بخش دستور غذاها، غذاهای دلخواه خود را به علاقه‌مندی‌ها اضافه کنید.</p>`;
+            grid.appendChild(empty);
+            return;
+          }
+
+          filtered.forEach(recipe => {
+            const card = document.createElement('article');
+            card.className = 'card recipe-card';
+            const status = getCalorieStatus(recipe.caloriesPerServing);
+            card.innerHTML = `
+              <div class="recipe-art">${renderRecipeArtwork(recipe)}</div>
+              <div class="recipe-body">
+                <div class="flex-between">
+                  <span class="badge ${status.badgeClass}">${formatNum(recipe.caloriesPerServing)} ${t('kcal')}</span>
+                  <span class="badge badge-neutral">${recipe.country}</span>
+                </div>
+                <h3 style="font-size:1rem;">${recipe.names[state.lang] || recipe.names.fa}</h3>
+                <div class="recipe-actions">
+                  <button type="button" class="btn btn-primary btn-sm open-btn" style="flex:1;">دستور پخت</button>
+                  <button type="button" class="btn btn-danger btn-sm rem-btn">حذف</button>
+                </div>
+              </div>
+            `;
+            card.querySelector('.open-btn').addEventListener('click', () => openRecipeDetailModal(recipe));
+            card.querySelector('.rem-btn').addEventListener('click', () => {
+              confirmAction('حذف از علاقه‌مندی‌ها', `آیا «${recipe.names.fa}» از علاقه‌مندی‌ها حذف شود؟`, async () => {
+                await toggleFavorite(recipe.id);
+                renderFavoritesPage(container);
+              });
+            });
+            grid.appendChild(card);
+          });
+        }
+
+        topCard.querySelector('#favSearchInput').addEventListener('input', (e) => drawFavs(e.target.value));
+        container.appendChild(grid);
+        drawFavs('');
+      }
+
+      /* ==========================================================================
+         ۱۷. صفحه دهم: پروفایل، تنظیمات، گزارش‌ها و پشتیبان‌گیری (Settings)
+         ========================================================================== */
+      function renderSettingsPage(container) {
+        const user = state.currentUser;
+        const settings = state.userData.settings;
+
+        // بخش اول: پروفایل و تنظیمات حساب
+        const profCard = document.createElement('div');
+        profCard.className = 'card mb-2';
+        profCard.innerHTML = `
+          <h2 style="font-size:1.05rem; margin-bottom:12px;">پروفایل کاربری و تنظیمات شخصی</h2>
+          <form id="settingsForm" class="grid-2">
+            <div class="form-group">
+              <label class="form-label">نام کاربری (غیرقابل تغییر)</label>
+              <input type="text" class="form-control" value="${user.username}" disabled />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setDisplayName">نام نمایشی</label>
+              <input type="text" id="setDisplayName" class="form-control" maxlength="30" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setCountry">کشور انتخاب‌شده</label>
+              <select id="setCountry" class="form-control">
+                <option value="ایران">ایران</option>
+                <option value="ایتالیا">ایتالیا</option>
+                <option value="آمریکا">آمریکا</option>
+                <option value="ژاپن">ژاپن</option>
+                <option value="کره جنوبی">کره جنوبی</option>
+                <option value="ترکیه">ترکیه</option>
+                <option value="فرانسه">فرانسه</option>
+                <option value="هند">هند</option>
+                <option value="چین">چین</option>
+                <option value="مکزیک">مکزیک</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setCalGoal">هدف کالری روزانه (کیلوکالری)</label>
+              <input type="number" id="setCalGoal" class="form-control" min="800" max="6000" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setGreenMax">آستانه رنگ سبز (حداکثر کالری وعده)</label>
+              <input type="number" id="setGreenMax" class="form-control" min="100" max="1500" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setYellowMax">آستانه رنگ زرد (حداکثر کالری وعده)</label>
+              <input type="number" id="setYellowMax" class="form-control" min="200" max="2000" required />
+            </div>
+            <div class="form-group" style="justify-content:center;">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input type="checkbox" id="setNotifChk" /> فعال‌سازی هشدارهای انقضا و یادآور
+              </label>
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button type="submit" class="btn btn-primary" style="width:100%;">ذخیره تنظیمات</button>
+            </div>
+          </form>
+        `;
+
+        profCard.querySelector('#setDisplayName').value = user.displayName;
+        profCard.querySelector('#setCountry').value = user.country;
+        profCard.querySelector('#setCalGoal').value = settings.dailyCalorieGoal;
+        profCard.querySelector('#setGreenMax').value = settings.thresholds.greenMax;
+        profCard.querySelector('#setYellowMax').value = settings.thresholds.yellowMax;
+        profCard.querySelector('#setNotifChk').checked = Boolean(settings.notificationsEnabled);
+
+        profCard.querySelector('#settingsForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const newName = profCard.querySelector('#setDisplayName').value.trim();
+          if (!newName || newName.length > 30) {
+            showToast('نام نمایشی باید بین ۱ تا ۳۰ کاراکتر باشد.', 'error');
+            return;
+          }
+          user.displayName = newName;
+          user.country = profCard.querySelector('#setCountry').value;
+          settings.dailyCalorieGoal = Number(profCard.querySelector('#setCalGoal').value) || 2000;
+          settings.thresholds.greenMax = Number(profCard.querySelector('#setGreenMax').value) || 350;
+          settings.thresholds.yellowMax = Number(profCard.querySelector('#setYellowMax').value) || 550;
+          settings.thresholds.orangeMax = settings.thresholds.yellowMax + 200;
+          settings.notificationsEnabled = profCard.querySelector('#setNotifChk').checked;
+
+          await DB.put('users', user);
+          await saveCurrentUserData();
+          document.getElementById('sidebarUserLabel').textContent = `${user.displayName} (${user.country})`;
+          document.getElementById('drawerUserLabel').textContent = `${user.displayName} (${user.country})`;
+          showToast('تنظیمات با موفقیت ذخیره شد.', 'success');
+        });
+        container.appendChild(profCard);
+
+        // بخش دوم: گزارش‌گیری، چاپ، PDF و خروجی CSV / JSON
+        const repCard = document.createElement('div');
+        repCard.className = 'card mb-2';
+        repCard.innerHTML = `
+          <h3 style="font-size:1.05rem; margin-bottom:8px;">گزارش‌ها، خروجی و پشتیبان‌گیری اطلاعات</h3>
+          <p class="text-muted mb-2">حساب شما کاملاً محلی روی این دستگاه ذخیره می‌شود. برای انتقال به دستگاه دیگر یا حفظ اطلاعات هنگام پاک‌سازی مرورگر، فایل پشتیبان JSON تهیه کنید.</p>
+          <div class="flex-row mb-2">
+            <button type="button" id="printReportBtn" class="btn btn-secondary btn-sm">${ICONS.print} چاپ / خروجی PDF گزارش</button>
+            <button type="button" id="exportCalCsvBtn" class="btn btn-secondary btn-sm">${ICONS.download} خروجی CSV کالری (Excel فارسی)</button>
+            <button type="button" id="exportFridgeCsvBtn" class="btn btn-secondary btn-sm">${ICONS.download} خروجی CSV یخچال و خرید</button>
+          </div>
+          <div class="flex-row">
+            <button type="button" id="backupJsonBtn" class="btn btn-primary btn-sm">${ICONS.download} دانلود فایل پشتیبان (JSON)</button>
+            <label class="btn btn-accent btn-sm" style="cursor:pointer;">
+              بازیابی از فایل پشتیبان (JSON)
+              <input type="file" id="restoreJsonInput" accept=".json,application/json" class="sr-only" />
+            </label>
+            <button type="button" id="resetUserDataBtn" class="btn btn-danger btn-sm">بازنشانی داده‌های این حساب</button>
+          </div>
+        `;
+
+        repCard.querySelector('#printReportBtn').addEventListener('click', () => window.print());
+
+        repCard.querySelector('#exportCalCsvBtn').addEventListener('click', () => {
+          const logs = state.userData.calorieLogs || [];
+          const rows = [['نام غذا', 'تعداد وعده', 'کالری (kcal)', 'پروتئین (g)', 'کربوهیدرات (g)', 'چربی (g)', 'تاریخ']];
+          logs.forEach(l => rows.push([l.foodName, l.servings, l.calories, l.protein, l.carbs, l.fat, l.dateKey]));
+          downloadCsvFile(rows, `FoodWise_Calories_${user.username}.csv`);
+        });
+
+        repCard.querySelector('#exportFridgeCsvBtn').addEventListener('click', () => {
+          const rows = [['بخش', 'نام قلم', 'مقدار', 'واحد', 'دسته‌بندی', 'وضعیت / انقضا']];
+          (state.userData.fridge || []).forEach(f => rows.push(['یخچال', f.name, f.amount, f.unit, f.category, f.expiryDate]));
+          (state.userData.shoppingList || []).forEach(s => rows.push(['فهرست خرید', s.name, s.amount, s.unit, s.category, s.bought ? 'خریداری شده' : 'در انتظار خرید']));
+          downloadCsvFile(rows, `FoodWise_Inventory_${user.username}.csv`);
+        });
+
+        repCard.querySelector('#backupJsonBtn').addEventListener('click', () => {
+          const payload = {
+            app: 'FoodWise',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            username: user.username,
+            userData: state.userData
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `FoodWise_Backup_${user.username}_${getTodayKey()}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('فایل پشتیبان JSON دانلود شد.', 'success');
+        });
+
+        repCard.querySelector('#restoreJsonInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async (ev) => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (!parsed || parsed.app !== 'FoodWise' || !parsed.userData) {
+                throw new Error('ساختار فایل پشتیبان معتبر نیست.');
+              }
+              parsed.userData.userId = user.userId;
+              state.userData = parsed.userData;
+              await saveCurrentUserData();
+              showToast('اطلاعات پشتیبان با موفقیت بازیابی شد.', 'success');
+              renderSettingsPage(container);
+            } catch (err) {
+              showToast('خطا در بازیابی فایل JSON: ' + err.message, 'error');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        repCard.querySelector('#resetUserDataBtn').addEventListener('click', () => {
+          confirmAction(
+            'بازنشانی داده‌های حساب',
+            'آیا مطمئن هستید که می‌خواهید تمام داده‌های یخچال، کالری، فهرست خرید و علاقه‌مندی‌های این حساب را پاک کنید؟ این عملیات قابل بازگشت نیست.',
+            async () => {
+              state.userData = createDefaultUserData(user.userId);
+              await saveCurrentUserData();
+              showToast('تمام داده‌های این حساب بازنشانی شد.', 'warning');
+              renderSettingsPage(container);
+            }
+          );
+        });
+
+        container.appendChild(repCard);
+      }
+
+      function downloadCsvFile(rows, filename) {
+        const escapeCell = (val) => {
+          const str = String(val == null ? '' : val).replace(/"/g, '""');
+          return `"${str}"`;
+        };
+        const csvContent = '\uFEFF' + rows.map(r => r.map(escapeCell).join(',')).join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('فایل CSV با پشتیبانی کامل فارسی دانلود شد.', 'success');
+      }
+
+      /* ==========================================================================
+         ۱۸. مدیریت تم، زبان، تقویم و راه‌اندازی اولیه برنامه
+         ========================================================================== */
+      function applyTheme(newTheme) {
+        state.theme = newTheme;
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem(STORAGE_KEYS.THEME, newTheme);
+        const iconHtml = newTheme === 'dark' ? ICONS.sun : ICONS.moon;
+        document.getElementById('topThemeBtn').innerHTML = iconHtml;
+        document.getElementById('authThemeBtn').innerHTML = iconHtml;
+      }
+
+      function applyLanguage(newLang) {
+        state.lang = newLang;
+        localStorage.setItem(STORAGE_KEYS.LANG, newLang);
+        const isRtl = (newLang === 'fa' || newLang === 'ar');
+        document.documentElement.setAttribute('lang', newLang);
+        document.documentElement.setAttribute('dir', isRtl ? 'rtl' : 'ltr');
+
+        document.getElementById('authLangSelect').value = newLang;
+        document.getElementById('topLangSelect').value = newLang;
+        document.getElementById('calendarModeLabel').textContent = state.calendar === 'solar' ? t('solar') : t('gregorian');
+
+        if (state.currentUser) {
+          state.currentUser.lang = newLang;
+          DB.put('users', state.currentUser);
+          renderNavigation();
+          navigateTo(state.activePage);
+        }
+      }
+
+      function openMobileDrawer() {
+        document.getElementById('drawerBackdrop').classList.add('open');
+        document.getElementById('mobileDrawer').classList.add('open');
+      }
+
+      function closeMobileDrawer() {
+        document.getElementById('drawerBackdrop').classList.remove('open');
+        document.getElementById('mobileDrawer').classList.remove('open');
+      }
+
+      async function initApp() {
+        // قرار دادن آیکون‌ها و لوگوها
+        document.getElementById('authLogoSlot').innerHTML = ICONS.logo;
+        document.getElementById('sidebarLogoSlot').innerHTML = ICONS.logo;
+        document.getElementById('drawerLogoSlot').innerHTML = ICONS.logo;
+        document.getElementById('openDrawerBtn').innerHTML = ICONS.menu;
+        document.getElementById('closeDrawerBtn').innerHTML = ICONS.close;
+        document.getElementById('appModalCloseBtn').innerHTML = ICONS.close;
+        document.getElementById('signOutIconSlot1').innerHTML = ICONS.logout;
+
+        document.querySelectorAll('.password-toggle').forEach(btn => {
+          btn.innerHTML = ICONS.eye;
+          btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-toggle-pass');
+            const inp = document.getElementById(targetId);
+            if (!inp) return;
+            const isPass = inp.type === 'password';
+            inp.type = isPass ? 'text' : 'password';
+            btn.innerHTML = isPass ? ICONS.eyeOff : ICONS.eye;
+          });
+        });
+
+        applyTheme(state.theme);
+        state.recipes = build100Recipes();
+
+        // رویدادهای تم و زبان
+        document.getElementById('topThemeBtn').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
+        document.getElementById('authThemeBtn').addEventListener('click', () => applyTheme(state.theme === 'dark' ? 'light' : 'dark'));
+        document.getElementById('authLangSelect').addEventListener('change', (e) => applyLanguage(e.target.value));
+        document.getElementById('topLangSelect').addEventListener('change', (e) => applyLanguage(e.target.value));
+
+        document.getElementById('calendarToggleBtn').addEventListener('click', () => {
+          state.calendar = state.calendar === 'solar' ? 'gregorian' : 'solar';
+          localStorage.setItem(STORAGE_KEYS.CALENDAR, state.calendar);
+          document.getElementById('calendarModeLabel').textContent = state.calendar === 'solar' ? t('solar') : t('gregorian');
+          navigateTo(state.activePage);
+        });
+
+        // تب‌های ورود و ثبت‌نام
+        const tabSignIn = document.getElementById('tabSignIn');
+        const tabSignUp = document.getElementById('tabSignUp');
+        const signInForm = document.getElementById('signInForm');
+        const signUpForm = document.getElementById('signUpForm');
+
+        tabSignIn.addEventListener('click', () => {
+          tabSignIn.classList.add('active');
+          tabSignUp.classList.remove('active');
+          signInForm.classList.remove('hidden');
+          signUpForm.classList.add('hidden');
+          clearAuthErrors();
+        });
+
+        tabSignUp.addEventListener('click', () => {
+          tabSignUp.classList.add('active');
+          tabSignIn.classList.remove('active');
+          signUpForm.classList.remove('hidden');
+          signInForm.classList.add('hidden');
+          clearAuthErrors();
+        });
+
+        signInForm.addEventListener('submit', handleSignIn);
+        signUpForm.addEventListener('submit', handleSignUp);
+
+        // خروج و منوها
+        document.getElementById('sidebarSignOutBtn').addEventListener('click', signOutUser);
+        document.getElementById('drawerSignOutBtn').addEventListener('click', () => {
+          closeMobileDrawer();
+          signOutUser();
+        });
+        document.getElementById('openDrawerBtn').addEventListener('click', openMobileDrawer);
+        document.getElementById('closeDrawerBtn').addEventListener('click', closeMobileDrawer);
+        document.getElementById('drawerBackdrop').addEventListener('click', closeMobileDrawer);
+        document.getElementById('appModalCloseBtn').addEventListener('click', closeModal);
+        document.getElementById('appModalBackdrop').addEventListener('click', (e) => {
+          if (e.target.id === 'appModalBackdrop') closeModal();
+        });
+
+        // بازیابی نشست فعال کاربر پس از Refresh
+        try {
+          await DB.open();
+          const savedUsername = localStorage.getItem(STORAGE_KEYS.SESSION);
+          if (savedUsername) {
+            const user = await DB.get('users', savedUsername);
+            if (user) {
+              const uData = (await DB.get('userData', user.userId)) || createDefaultUserData(user.userId);
+              applyLanguage(user.lang || state.lang);
+              await enterAppSession(user, uData);
+              return;
+            }
+          }
+        } catch (err) {
+          console.error(err);
+        }
+
+        applyLanguage(state.lang);
+      }
+
+      window.addEventListener('DOMContentLoaded', initApp);
+    })();
+  </script>
+  <script>
+(function () {
+  "use strict";
+
+  if (!("serviceWorker" in navigator)) {
+    console.warn("Service Worker is not supported.");
+    return;
+  }
+
+  window.addEventListener("load", function () {
+
+    const serviceWorkerURL = new URL(
+      "./service-worker.js",
+      window.location.href
+    );
+
+    const serviceWorkerScope = new URL(
+      "./",
+      window.location.href
+    ).pathname;
+
+    navigator.serviceWorker.register(
+      serviceWorkerURL.href,
+      {
+        scope: serviceWorkerScope
+      }
+    )
+    .then(function (registration) {
+      console.log(
+        "FoodWise PWA registered successfully:",
+        registration.scope
+      );
+    })
+    .catch(function (error) {
+      console.error(
+        "FoodWise PWA registration failed:",
+        error
+      );
+    });
+
+  });
+})();
+</script>
+</body>
+</html>
